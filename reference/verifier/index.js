@@ -1,12 +1,20 @@
 // ATL reference verifier for a relying party: the verification procedure of clause 8 of the specification,
 // for trust levels L0 to L2. Levels L3 and L4 are not implemented: a request claiming them is evaluated as L2 at most.
 //
+// Three entry points:
+//   verify(request)        an HTTP request, all ten steps (clause 8.1)
+//   verifyToolCall(msg)    an MCP "tools/call" request (Annex G), all ten steps
+//   verifyEdge(request)    an HTTP request, steps 1 to 5 only, for a verifier at the edge that does not know what the
+//                          request does (Annex F): it establishes L0 or L1 and leaves the mandate to the application
+//
 // Nothing here opens a network connection. Identifiers are self-certifying (did:key, did:jwk), operator attestations
 // arrive inline or are already held, and revocation is a function the relying party supplies from its own cached list.
 import { parseDictionary, SfError } from '../core/sf.js';
 import { resolveDid, verify as edVerify, sha256, thumbprintOf } from '../core/keys.js';
 import { contentDigest, normalizeHeaders, signatureBase, SUPPORTED_COMPONENTS } from '../core/httpsig.js';
 import { signToken, verifyToken, TokenError } from '../core/token.js';
+import { canonicalize } from '../core/jcs.js';
+import { MCP_METHOD, argumentsDigest, mcpSigningInput } from '../core/mcp.js';
 import { TYPES, USES } from '../core/issue.js';
 
 export const ATL_VERSION = '0.3';
@@ -15,7 +23,7 @@ export const STATELESS_VALIDITY = 60; // the most a verifier that keeps no nonce
 export const MAX_SKEW = 60; // tolerance for a creation time in the future (6.4)
 export const MAX_CHAIN = 8; // longest chain of derived mandates this verifier follows
 export const MAX_LEVEL = 2; // highest level this implementation can establish
-export const MAX_HEADER = 8192; // octets of Agent-Trust accepted (6.1)
+export const MAX_HEADER = 8192; // octets of Agent-Trust, or of the agentTrust object, accepted (6.1, Annex G)
 
 /** A verification that failed. `code` is for the relying party's own logs; it is not sent to the client (8.2). */
 export class Refusal extends Error {
@@ -25,6 +33,7 @@ const refuse = (code, detail) => { throw new Refusal(code, detail); };
 const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === 'string' && s.length > 0;
 const USE_RANK = { single: 0, budget: 1, repeat: 2 };
+const B64U = /^[A-Za-z0-9_-]+$/;
 
 /** Remembers accepted nonces until the signature that carried them expires. Replace it with a shared store when there are several processes. */
 export function memoryNonceStore() {
@@ -67,13 +76,14 @@ export function memoryMandateStore() {
 
 /**
  * options:
- *   origin            this relying party's PUBLIC origin, e.g. "https://hotel.example". It is used for @target-uri and for
- *                     the mandate audience, so a proxy or TLS terminator in front changes nothing (6.3).
+ *   origin            this relying party's PUBLIC origin, e.g. "https://hotel.example". It is used for @target-uri, for the
+ *                     audience of MCP signatures and for the mandate audience, so a proxy in front changes nothing (6.3).
  *   trustAnchors      DIDs of the trust anchors this relying party accepts
  *   minAnchors        number of distinct accepted anchors an operator needs (default 1; 7.3 recommends 2 at L3 and above)
  *   principalIssuers  DIDs of the services whose principal proofs this relying party accepts
  *   policy            { [intent]: { minLevel, confirm?, limits? }, '*': fallback }  (7.2)
- *   classify          (request) => { intent, amount?, currency? }: how the relying party ITSELF qualifies the action (5.4 b)
+ *   classify          (request) => { intent, amount?, currency? }: how the relying party ITSELF qualifies the action (5.4 b).
+ *                     For a tool call it receives { kind: 'mcp', name, arguments, message }.
  *   isRevoked         async (did) => boolean, answered from the relying party's own cached status list (5.2)
  *   identity          this relying party's key, to sign receipts (8.3); without it no receipt is issued
  *   receiptOnRefuse   sign a receipt for refusals too (default false: signing for whoever asks is a way to exhaust a server)
@@ -148,10 +158,73 @@ export function createVerifier(options) {
     return [...chain, { ...m, principal: parent.principal }];
   }
 
+  function checkFreshness({ created, expires }, now, max) {
+    if (!isInt(created) || !isInt(expires)) refuse('malformed', 'created and expires must be integers');
+    if (expires <= created || expires - created > max) refuse('stale', 'validity interval');
+    if (now > expires) refuse('stale', 'expired');
+    if (created > now + MAX_SKEW) refuse('stale', 'created in the future');
+  }
+
+  /** Members common to the HTTP header and the MCP object, after their transport-specific parsing. */
+  function checkMembers(m, ctx) {
+    if (!isStr(m.version) || !isStr(m.agentId) || !isInt(m.level) || (!m.operator && !m.operatorDigest) || (m.operator && m.operatorDigest)) refuse('malformed', 'a required member is absent, or the operator is given twice');
+    if (m.version !== ATL_VERSION) refuse('unsupported-version', m.version);
+    if (m.level < 1 || m.level > 4) refuse('malformed', 'trust-level out of range');
+    ctx.claimed = m.level; ctx.agent = m.agentId;
+    ctx.provenance = m.provenance;
+  }
+
+  /** Steps 4 to 10, once the signature of the agent has verified. `jkt` is the thumbprint of the key that signed. */
+  async function afterSignature(m, jkt, now, action, ctx, edgeOnly) {
+    // Step 4 — operator (5.2), inline or by digest of a bundle this relying party already holds
+    let bundle = m.operator;
+    if (!bundle) {
+      bundle = operators.get(m.operatorDigest.toString('hex'));
+      if (!bundle) refuse('operator-unknown', 'send the operator attestation inline once');
+    }
+    ctx.operator = operatorOf(bundle, m.agentId, jkt, now);
+    if (m.operator) { if (operators.size >= 10000) operators.clear(); operators.set(sha256(bundle).toString('hex'), bundle); }
+    // From here the request is known to come from this agent, attested by an accepted operator, whatever happens next.
+    ctx.identified = true;
+
+    // Step 5 — revocation (5.2)
+    if (await isRevoked(m.agentId) || await isRevoked(ctx.operator)) refuse('revoked');
+    ctx.level = 1;
+    if (edgeOnly) return;
+
+    ctx.intent = m.intent ?? null;
+    // 5.4 b: the action, as the relying party qualifies it, corresponds to the declared intent.
+    if (m.intent !== undefined && m.intent !== action.intent) refuse('intent-mismatch');
+    if (ctx.claimed < 2) return;
+
+    // Steps 6 to 8 — mandate, principal, intent (L2 and above)
+    if (!m.mandate || !m.principal || !m.intent) refuse('malformed', 'level 2 and above needs mandate, principal and intent');
+    const chain = mandateChain(m.mandate, now), mandate = chain.at(-1);
+    if (mandate.sub !== m.agentId) refuse('mandate-invalid', 'mandate names another agent');
+    if (mandate.cnf.jkt !== jkt) refuse('mandate-invalid', 'mandate is bound to another key');
+    if (mandate.aud !== origin) refuse('wrong-audience');
+    const proof = token(m.principal, TYPES.principal, 'principal-invalid');
+    if (!issuers.has(proof.iss)) refuse('principal-invalid', 'issuer not accepted');
+    if (proof.sub !== mandate.principal || proof.attr !== 'verified-principal') refuse('principal-invalid', 'proof is not about the principal of the mandate');
+    if (proof.aud !== origin) refuse('principal-invalid', 'proof issued for another relying party');
+    if (!isInt(proof.exp) || now > proof.exp) refuse('principal-invalid', 'proof expired');
+    const entry = mandate.scope.find((x) => x.intent === m.intent);
+    if (!entry) refuse('out-of-scope'); // 5.4 a
+    if (entry.maxAmount != null) { // 5.4 c
+      if (!isInt(action.amount) || action.amount < 0) refuse('limit-unverifiable', 'the mandate sets a limit and the action has no amount');
+      if (action.currency !== entry.currency || action.amount > entry.maxAmount) refuse('limit-exceeded');
+    }
+    // What accepting this action will consume, on every mandate of the chain (5.3).
+    ctx.consumption = chain.map((x) => ({ jti: x.jti, use: x.use, intent: m.intent, amount: action.amount ?? 0, max: x.scope.find((y) => y.intent === m.intent)?.maxAmount ?? null, exp: x.exp }));
+    ctx.level = Math.min(ctx.claimed, MAX_LEVEL);
+  }
+
+  // ---------------------------------------------------------------- HTTP (clause 6)
+
   function parseSignature(headers, tag, body) {
     let sigInputs, sigs;
     try { sigInputs = parseDictionary(headers['signature-input'] ?? ''); sigs = parseDictionary(headers['signature'] ?? ''); } catch (e) { if (e instanceof SfError) refuse('malformed', e.message); throw e; }
-    const [label, input] = [...sigInputs].find(([, m]) => m.items && m.params.tag === tag) ?? [];
+    const [label, input] = [...sigInputs].find(([, x]) => x.items && x.params.tag === tag) ?? [];
     if (!input) refuse('malformed', `no signature with tag "${tag}"`);
     const sig = sigs.get(label)?.value;
     if (!Buffer.isBuffer(sig)) refuse('malformed', 'signature value absent');
@@ -164,12 +237,6 @@ export function createVerifier(options) {
     return { input, sig, components, created, expires, nonce, keyid };
   }
 
-  function checkFreshness({ created, expires }, now, max) {
-    if (expires <= created || expires - created > max) refuse('stale', 'validity interval');
-    if (now > expires) refuse('stale', 'expired');
-    if (created > now + MAX_SKEW) refuse('stale', 'created in the future');
-  }
-
   function checkSignature(request, headers, body, s, key) {
     if (s.components.includes('content-digest') && headers['content-digest'] !== contentDigest(body)) refuse('bad-digest');
     const target = request.url.startsWith('/') ? origin + request.url : request.url;
@@ -179,28 +246,27 @@ export function createVerifier(options) {
     if (!edVerify(key, base, s.sig)) refuse('bad-signature');
   }
 
-  async function checkHeader(request, headers, body, now, action, ctx) {
+  async function checkHttp(request, headers, body, now, action, ctx, edgeOnly) {
     // Step 1 — syntax, size and version (6.1, 6.2)
     if (headers['agent-trust'].length > MAX_HEADER) refuse('too-large');
     let dict;
     try { dict = parseDictionary(headers['agent-trust'], { rejectDuplicates: true }); } catch (e) { if (e instanceof SfError) refuse('malformed', e.message); throw e; }
     const get = (name, kind) => {
-      const m = dict.get(name);
-      if (!m) return undefined;
-      const v = m.value;
+      const x = dict.get(name);
+      if (!x) return undefined;
+      const v = x.value;
       const ok = kind === 'string' ? isStr(v) : kind === 'int' ? isInt(v) : kind === 'bytes' ? Buffer.isBuffer(v) : kind === 'token' ? isStr(v?.token)
-        : kind === 'byteslist' ? Array.isArray(m.items) && m.items.length > 0 && m.items.length <= 16 && m.items.every((i) => Buffer.isBuffer(i.value)) : false;
-      if ((kind !== 'byteslist' && m.items) || !ok) refuse('malformed', `member ${name} has the wrong type`);
-      return m;
+        : kind === 'byteslist' ? Array.isArray(x.items) && x.items.length > 0 && x.items.length <= 16 && x.items.every((i) => Buffer.isBuffer(i.value)) : false;
+      if ((kind !== 'byteslist' && x.items) || !ok) refuse('malformed', `member ${name} has the wrong type`);
+      return kind === 'byteslist' ? x.items.map((i) => i.value) : kind === 'token' ? v.token : v;
     };
-    const version = get('atl-version', 'string')?.value, agentId = get('agent-id', 'string')?.value;
-    const operatorM = get('operator', 'string'), operatorDigestM = get('operator-digest', 'bytes'), levelM = get('trust-level', 'int');
-    if (!version || !agentId || !levelM || (!operatorM && !operatorDigestM) || (operatorM && operatorDigestM)) refuse('malformed', 'a required member is absent, or the operator is given twice');
-    if (version !== ATL_VERSION) refuse('unsupported-version', version);
-    if (levelM.value < 1 || levelM.value > 4) refuse('malformed', 'trust-level out of range');
-    ctx.claimed = levelM.value; ctx.agent = agentId;
-    const principalM = get('principal', 'string'), mandateM = get('mandate', 'string'), intentM = get('intent', 'token'), provenanceM = get('provenance', 'byteslist');
-    ctx.provenance = provenanceM ? provenanceM.items.map((i) => i.value.toString('base64')) : [];
+    const m = {
+      version: get('atl-version', 'string'), agentId: get('agent-id', 'string'), level: get('trust-level', 'int'),
+      operator: get('operator', 'string'), operatorDigest: get('operator-digest', 'bytes'),
+      principal: get('principal', 'string'), mandate: get('mandate', 'string'), intent: get('intent', 'token'),
+      provenance: (get('provenance', 'byteslist') ?? []).map((b) => b.toString('base64')),
+    };
+    checkMembers(m, ctx);
     ctx.requestDigest = sha256([headers['agent-trust'], headers['signature-input'] ?? '', headers['signature'] ?? ''].join('\n')).toString('base64');
 
     const s = parseSignature(headers, 'atl', body);
@@ -212,57 +278,14 @@ export function createVerifier(options) {
     // Step 2 — freshness (6.4)
     checkFreshness(s, now, stateless ? STATELESS_VALIDITY : MAX_VALIDITY);
 
-    // Step 3 — agent signature (6.3). The key is the one named by the agent identifier; its thumbprint is what the
-    // operator attestation and the mandate are bound to.
-    if (s.keyid.split('#')[0] !== agentId) refuse('bad-signature', 'keyid is not a verification method of the agent');
+    // Step 3 — agent signature (6.3)
+    if (s.keyid.split('#')[0] !== m.agentId) refuse('bad-signature', 'keyid is not a verification method of the agent');
     let agentKey;
     try { agentKey = resolve(s.keyid); } catch (e) { refuse('unresolvable-agent', e.message); }
     checkSignature(request, headers, body, s, agentKey);
-    const jkt = thumbprintOf(agentKey);
     // The nonce is recorded only once the signature has verified, so that forged requests cannot burn nonces.
     if (!stateless && !(await nonceStore.add(s.keyid, s.nonce, s.expires, now))) refuse('replay');
-
-    // Step 4 — operator (5.2), inline or by digest of a bundle this relying party already holds
-    let bundle = operatorM?.value;
-    if (!bundle) {
-      bundle = operators.get(operatorDigestM.value.toString('hex'));
-      if (!bundle) refuse('operator-unknown', 'send the operator attestation inline once');
-    }
-    ctx.operator = operatorOf(bundle, agentId, jkt, now);
-    if (operatorM) { if (operators.size >= 10000) operators.clear(); operators.set(sha256(bundle).toString('hex'), bundle); }
-    // From here the request is known to come from this agent, attested by an accepted operator, whatever happens next.
-    ctx.identified = true;
-
-    // Step 5 — revocation (5.2)
-    if (await isRevoked(agentId) || await isRevoked(ctx.operator)) refuse('revoked');
-    ctx.level = 1;
-
-    const declared = intentM?.value.token;
-    ctx.intent = declared ?? null;
-    // 5.4 b: the action, as the relying party qualifies it, corresponds to the declared intent.
-    if (declared !== undefined && declared !== action.intent) refuse('intent-mismatch');
-    if (ctx.claimed < 2) return;
-
-    // Steps 6 to 8 — mandate, principal, intent (L2 and above)
-    if (!mandateM || !principalM || !intentM) refuse('malformed', 'level 2 and above needs mandate, principal and intent');
-    const chain = mandateChain(mandateM.value, now), mandate = chain.at(-1);
-    if (mandate.sub !== agentId) refuse('mandate-invalid', 'mandate names another agent');
-    if (mandate.cnf.jkt !== jkt) refuse('mandate-invalid', 'mandate is bound to another key');
-    if (mandate.aud !== origin) refuse('wrong-audience');
-    const proof = token(principalM.value, TYPES.principal, 'principal-invalid');
-    if (!issuers.has(proof.iss)) refuse('principal-invalid', 'issuer not accepted');
-    if (proof.sub !== mandate.principal || proof.attr !== 'verified-principal') refuse('principal-invalid', 'proof is not about the principal of the mandate');
-    if (proof.aud !== origin) refuse('principal-invalid', 'proof issued for another relying party');
-    if (!isInt(proof.exp) || now > proof.exp) refuse('principal-invalid', 'proof expired');
-    const entry = mandate.scope.find((x) => x.intent === declared);
-    if (!entry) refuse('out-of-scope'); // 5.4 a
-    if (entry.maxAmount != null) { // 5.4 c
-      if (!isInt(action.amount) || action.amount < 0) refuse('limit-unverifiable', 'the mandate sets a limit and the action has no amount');
-      if (action.currency !== entry.currency || action.amount > entry.maxAmount) refuse('limit-exceeded');
-    }
-    // What accepting this action will consume, on every mandate of the chain (5.3).
-    ctx.consumption = chain.map((m) => ({ jti: m.jti, use: m.use, intent: declared, amount: action.amount ?? 0, max: m.scope.find((x) => x.intent === declared)?.maxAmount ?? null, exp: m.exp }));
-    ctx.level = Math.min(ctx.claimed, MAX_LEVEL);
+    await afterSignature(m, thumbprintOf(agentKey), now, action, ctx, edgeOnly);
   }
 
   /** A request signed under the IETF Web Bot Auth drafts, from a registered key, is an identified agent: level L1. */
@@ -280,22 +303,45 @@ export function createVerifier(options) {
     ctx.claimed = 1; ctx.level = 1; ctx.via = 'web-bot-auth';
   }
 
-  /** request: { method, url (path or absolute), headers, body? }. Returns the decision of clause 8.2. */
-  async function verify(request) {
-    const headers = normalizeHeaders(request.headers);
-    const body = request.body == null ? Buffer.alloc(0) : Buffer.from(request.body);
-    const now = clock();
-    const action = classify(request) ?? {};
+  // ---------------------------------------------------------------- MCP (Annex G)
+
+  async function checkMcp(message, now, action, ctx) {
+    const at = message.params._meta?.agentTrust;
+    if (!at || typeof at !== 'object' || Array.isArray(at)) return; // no ATL members: an anonymous call, level L0
+    ctx.via = 'atl-mcp';
+    if (JSON.stringify(at).length > MAX_HEADER) refuse('too-large');
+    const str = (k) => { const v = at[k]; if (v !== undefined && !isStr(v)) refuse('malformed', `member ${k} has the wrong type`); return v; };
+    const b64 = (k, len) => { const v = str(k); if (v === undefined) return undefined; if (!B64U.test(v)) refuse('malformed', `member ${k} is not base64url`); const b = Buffer.from(v, 'base64url'); if (len && b.length !== len) refuse('malformed', `member ${k} has the wrong length`); return b; };
+    if (at.provenance !== undefined && (!Array.isArray(at.provenance) || at.provenance.length === 0 || at.provenance.length > 16 || !at.provenance.every((p) => isStr(p) && B64U.test(p)))) refuse('malformed', 'member provenance');
+    const m = {
+      version: str('atlVersion'), agentId: str('agentId'), level: at.trustLevel,
+      operator: str('operator'), operatorDigest: b64('operatorDigest', 32),
+      principal: str('principal'), mandate: str('mandate'), intent: str('intent'),
+      provenance: (at.provenance ?? []).map((p) => Buffer.from(p, 'base64url').toString('base64')),
+    };
+    checkMembers(m, ctx);
+    ctx.requestDigest = sha256(canonicalize({ method: message.method, params: message.params })).toString('base64');
+    if (!isStr(at.nonce)) refuse('malformed', 'nonce required');
+    const sig = b64('signature', 64);
+    if (!sig) refuse('malformed', 'signature absent');
+
+    // Step 2 — freshness (6.4)
+    checkFreshness(at, now, MAX_VALIDITY);
+    // Step 3 — signature over the JCS of method, tool, audience and members; the arguments are covered by their digest
+    let agentKey;
+    try { agentKey = resolve(m.agentId); } catch (e) { refuse('unresolvable-agent', e.message); }
+    if (at.argumentsDigest !== argumentsDigest(message.params.arguments)) refuse('bad-digest');
+    let input;
+    try { input = mcpSigningInput({ tool: message.params.name, audience: origin, agentTrust: at }); } catch (e) { refuse('malformed', e.message); }
+    if (!edVerify(agentKey, input, sig)) refuse('bad-signature');
+    if (!(await nonceStore.add(m.agentId + '#mcp', at.nonce, at.expires, now))) refuse('replay');
+    await afterSignature(m, thumbprintOf(agentKey), now, action, ctx, false);
+  }
+
+  // ---------------------------------------------------------------- decision
+
+  async function decide(ctx, action, refusal, now) {
     const rule = policy[action.intent] ?? policy['*'];
-    const ctx = { claimed: 0, level: 0 }; let refusal = null;
-    // 7.3: an absent header is L0; a header that is present and does not verify is refused, never downgraded to L0.
-    try {
-      if ('agent-trust' in headers) { ctx.via = 'atl'; await checkHeader(request, headers, body, now, action, ctx); }
-      else if (webBotAuth && 'signature-agent' in headers) await checkWebBotAuth(request, headers, body, now, ctx);
-    } catch (e) {
-      if (!(e instanceof Refusal)) throw e;
-      refusal = e;
-    }
     const result = { decision: 'refuse', level: ctx.level, reason: null, required: null, intent: action.intent ?? null, agent: ctx.agent ?? null, operator: ctx.operator ?? null, limits: null, receipt: null, via: ctx.via ?? null };
     // `agent` and `operator` are what the request CLAIMS. `identified` says the claim was verified (signature and operator
     // attestation), and stays true when the request is refused afterwards, for example for a revoked agent or a bad mandate.
@@ -310,9 +356,55 @@ export function createVerifier(options) {
     else result.decision = 'accept';
     // 8.3: a signed receipt for every accepted or confirmation-pending request at L2 or above.
     if (identity && ctx.claimed >= 2 && ctx.requestDigest && (result.decision !== 'refuse' || receiptOnRefuse)) {
-      result.receipt = signToken(TYPES.receipt, { request: ctx.requestDigest, decision: result.decision, level: result.level, time: now, prev: ctx.provenance }, identity);
+      result.receipt = signToken(TYPES.receipt, { request: ctx.requestDigest, decision: result.decision, level: result.level, time: now, prev: ctx.provenance ?? [] }, identity);
     }
     return result;
+  }
+
+  /** request: { method, url (path or absolute), headers, body? }. Returns the decision of clause 8.2. */
+  async function verify(request) {
+    const headers = normalizeHeaders(request.headers);
+    const body = request.body == null ? Buffer.alloc(0) : Buffer.from(request.body);
+    const now = clock();
+    const action = classify(request) ?? {};
+    const ctx = { claimed: 0, level: 0 }; let refusal = null;
+    // 7.3: an absent header is L0; a header that is present and does not verify is refused, never downgraded to L0.
+    try {
+      if ('agent-trust' in headers) { ctx.via = 'atl'; await checkHttp(request, headers, body, now, action, ctx, false); }
+      else if (webBotAuth && 'signature-agent' in headers) await checkWebBotAuth(request, headers, body, now, ctx);
+    } catch (e) { if (!(e instanceof Refusal)) throw e; refusal = e; }
+    return decide(ctx, action, refusal, now);
+  }
+
+  /**
+   * message: a JSON-RPC "tools/call" request object. Returns the decision of clause 8.2; when it carries a receipt, the
+   * MCP server returns it in result._meta.agentTrustReceipt.
+   */
+  async function verifyToolCall(message) {
+    const now = clock(), ctx = { claimed: 0, level: 0 }; let refusal = null, action = {};
+    try {
+      if (!message || typeof message !== 'object' || message.method !== MCP_METHOD || !message.params || typeof message.params !== 'object') refuse('malformed', 'not a tools/call request');
+      const { name, arguments: args } = message.params;
+      if (!isStr(name) || (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args)))) refuse('malformed', 'tool name or arguments');
+      action = classify({ kind: 'mcp', name, arguments: args ?? {}, message }) ?? {};
+      await checkMcp(message, now, action, ctx);
+    } catch (e) { if (!(e instanceof Refusal)) throw e; refusal = e; }
+    return decide(ctx, action, refusal, now);
+  }
+
+  /**
+   * Steps 1 to 5 only (Annex F, edge): { decision: 'pass' | 'refuse', level (0 or 1), reason, identified, agent, operator, via }.
+   * A request with no header passes at L0. A header that does not verify is refused, never passed as L0 (7.3).
+   */
+  async function verifyEdge(request) {
+    const headers = normalizeHeaders(request.headers);
+    const body = request.body == null ? Buffer.alloc(0) : Buffer.from(request.body);
+    const now = clock(), ctx = { claimed: 0, level: 0 }; let refusal = null;
+    try {
+      if ('agent-trust' in headers) { ctx.via = 'atl'; await checkHttp(request, headers, body, now, {}, ctx, true); }
+      else if (webBotAuth && 'signature-agent' in headers) await checkWebBotAuth(request, headers, body, now, ctx);
+    } catch (e) { if (!(e instanceof Refusal)) throw e; refusal = e; }
+    return { decision: refusal ? 'refuse' : 'pass', level: refusal ? 0 : ctx.level, reason: refusal?.code ?? null, claimed: ctx.claimed, identified: ctx.identified === true, agent: ctx.agent ?? null, operator: ctx.operator ?? null, via: ctx.via ?? null };
   }
 
   /** The machine-readable policy that 7.2 a) asks the relying party to publish. */
@@ -321,7 +413,7 @@ export function createVerifier(options) {
   /** Makes an operator bundle known in advance, so that agents may refer to it by digest from their first request. */
   const learnOperator = (bundle) => { const d = sha256(bundle).toString('hex'); operators.set(d, bundle); return d; };
 
-  return { verify, policyDocument, learnOperator };
+  return { verify, verifyToolCall, verifyEdge, policyDocument, learnOperator };
 }
 
 async function readBody(req, max) {
@@ -335,9 +427,6 @@ async function readBody(req, max) {
  * On acceptance it sets req.atl (the result) and req.rawBody, then calls next().
  * onConfirm(req, res, result) handles the "confirm" decision; without it the middleware answers 202 and does not call next().
  * POLICY_PATH is a provisional location: the specification does not yet say where the policy is published.
- *
- * Two enforcement points are possible (Annex F): this middleware at the application, where `classify` can read the parsed
- * action, or a verifier at the edge for level L1 only, with the mandate checks left to the application.
  */
 export const POLICY_PATH = '/.well-known/atl-policy';
 export function middleware(verifier, { onConfirm, maxBody = 1 << 20 } = {}) {
@@ -360,4 +449,13 @@ export function middleware(verifier, { onConfirm, maxBody = 1 << 20 } = {}) {
       return next ? next(e) : send(500, { error: 'internal' });
     }
   };
+}
+
+/**
+ * The JSON-RPC answer an MCP server gives when a tool call is not accepted. The code is in the range JSON-RPC leaves to
+ * applications. As for HTTP, it says which level is required and never which verification failed.
+ */
+export const MCP_REFUSED = -32001;
+export function mcpRefusal(id, result) {
+  return { jsonrpc: '2.0', id: id ?? null, error: { code: MCP_REFUSED, message: result.decision === 'confirm' ? 'confirmation-required' : 'refused', ...(result.required != null ? { data: { requiredLevel: result.required } } : {}) } };
 }

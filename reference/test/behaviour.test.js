@@ -351,3 +351,27 @@ test('only the check itself stands in the way: right content under the wrong typ
   // Control: the same three constructions, done right, are accepted.
   assert.equal((await verifier().verify(s.agent.signRequest(post(), l2(s, { mandate: signToken(TYPES.mandate, claimsOf(s.mandate()), s.id.principal) })))).decision, 'accept');
 });
+
+test('MCP: a replayed tool call is refused, a single-use mandate is spent once, and an accepted call gets a receipt', async () => {
+  const s = scenario();
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: (c) => (c.name === 'book_hotel_room' ? { intent: 'book', amount: c.arguments.amount, currency: 'EUR' } : {}) });
+  const single = s.mandate({ use: 'single', jti: 'mcp-single' });
+  const call = () => s.agent.signToolCall({ server: ORIGIN, name: 'book_hotel_room', arguments: { amount: 28000 } }, { level: 2, intent: 'book', mandate: single, principal: s.proof(), now: NOW });
+  const first = call();
+  const ok = await verifier.verifyToolCall(first);
+  assert.deepEqual([ok.decision, ok.level, ok.via, verifyToken(ok.receipt).decision], ['accept', 2, 'atl-mcp', 'accept']);
+  assert.equal((await verifier.verifyToolCall(first)).reason, 'replay');
+  assert.equal((await verifier.verifyToolCall(call())).reason, 'mandate-exhausted');
+  const { mcpRefusal } = await import('../verifier/index.js');
+  assert.deepEqual(mcpRefusal('7', { decision: 'refuse', required: 2 }), { jsonrpc: '2.0', id: '7', error: { code: -32001, message: 'refused', data: { requiredLevel: 2 } } });
+});
+
+test('edge: steps 1 to 5 only - a valid header passes at L1 whatever the mandate says, a forged one is refused, none passes at L0', async () => {
+  const s = scenario();
+  const edge = createVerifier({ ...s.verifierOptions(), classify: () => ({}) });
+  const over = s.agent.signRequest(post(), l2(s, { mandate: s.mandate({ scope: [{ intent: 'contact' }] }) }));
+  assert.deepEqual(await edge.verifyEdge(over), { decision: 'pass', level: 1, reason: null, claimed: 2, identified: true, agent: s.id.agent.did, operator: s.id.operator.did, via: 'atl' });
+  const forged = { ...over, headers: { ...over.headers, signature: 'atl=:' + Buffer.alloc(64).toString('base64') + ':' } };
+  assert.deepEqual([(await edge.verifyEdge(forged)).decision, (await edge.verifyEdge(forged)).reason], ['refuse', 'bad-signature']);
+  assert.deepEqual([(await edge.verifyEdge({ method: 'GET', url: '/', headers: {} })).decision, (await edge.verifyEdge({ method: 'GET', url: '/', headers: {} })).level], ['pass', 0]);
+});

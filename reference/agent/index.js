@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { sign, sha256 } from '../core/keys.js';
 import { serializeDictionary, serializeInnerList, tokenOrString } from '../core/sf.js';
 import { contentDigest, normalizeHeaders, signatureBase } from '../core/httpsig.js';
+import { MCP_METHOD, argumentsDigest, mcpSigningInput, b64u } from '../core/mcp.js';
 
 export const ATL_VERSION = '0.3';
 export const MAX_VALIDITY = 300;
@@ -68,8 +69,42 @@ export function createAgent({ identity, operator }) {
     return { method: request.method, url: request.url, headers, body };
   }
 
-  return { did: identity.did, jkt: identity.jkt, operatorDigest, signRequest };
+  /**
+   * A signed MCP "tools/call" request (specification, Annex G).
+   * call: { server (origin of the MCP server), name, arguments?, id? }
+   * options: as signRequest, except that intent is a verb string or { verb }.
+   * Returns the JSON-RPC request object, ready to send.
+   */
+  function signToolCall(call, options = {}) {
+    const { level = 1, mandate, principal, provenance, operatorByDigest = false } = options;
+    const intent = typeof options.intent === 'string' ? options.intent : options.intent?.verb;
+    const now = options.now ?? Math.floor(Date.now() / 1000);
+    const ttl = options.ttl ?? 60;
+    if (!Number.isInteger(level) || level < 1 || level > 4) throw new Error('level must be an integer from 1 to 4');
+    if (ttl <= 0 || ttl > MAX_VALIDITY) throw new Error(`ttl must be between 1 and ${MAX_VALIDITY} seconds (6.4)`);
+    if (level >= 2 && !(mandate && principal && intent)) throw new Error('level 2 and above needs a mandate, a principal proof and an intent (Table 2)');
+    if (!/^https?:\/\/[^/\s]+$/.test(call.server ?? '')) throw new Error('call.server must be the origin of the MCP server, scheme://host[:port]');
+    if (typeof call.name !== 'string' || !call.name) throw new Error('call.name is the name of the tool');
+    const args = call.arguments ?? {};
+    const parents = provenance == null ? [] : (Array.isArray(provenance) ? provenance : [provenance]);
+    const agentTrust = {
+      atlVersion: ATL_VERSION, agentId: identity.did,
+      ...(operatorByDigest ? { operatorDigest: b64u(operatorDigest) } : { operator }),
+      ...(principal ? { principal } : {}), ...(mandate ? { mandate } : {}), ...(intent ? { intent } : {}),
+      ...(parents.length ? { provenance: parents.map(b64u) } : {}),
+      trustLevel: level, created: now, expires: now + ttl, nonce: options.nonce ?? randomBytes(12).toString('base64url'),
+      argumentsDigest: argumentsDigest(args),
+    };
+    if (JSON.stringify(agentTrust).length > 2 * HEADER_BUDGET) throw new Error(`the agentTrust object exceeds ${2 * HEADER_BUDGET} octets (Annex G)`);
+    agentTrust.signature = b64u(sign(identity.privateKey, mcpSigningInput({ tool: call.name, audience: call.server, agentTrust })));
+    return { jsonrpc: '2.0', id: call.id ?? randomBytes(6).toString('hex'), method: MCP_METHOD, params: { name: call.name, arguments: args, _meta: { agentTrust } } };
+  }
+
+  return { did: identity.did, jkt: identity.jkt, operatorDigest, signRequest, signToolCall };
 }
+
+/** Reads the receipt that an MCP server returned in result._meta.agentTrustReceipt. */
+export const receiptFromToolResult = (response) => response?.result?._meta?.agentTrustReceipt ?? null;
 
 /** Reads the receipt returned by a relying party. Its SHA-256 goes in `provenance` of the next request (5.5, 8.3). */
 export function receiptFromResponse(headers) {

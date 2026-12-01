@@ -5,11 +5,40 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createAgent } from '../agent/index.js';
-import { issueMandate } from '../core/issue.js';
+import { issueMandate, issueAnchorAttestation, operatorBundle, TYPES } from '../core/issue.js';
+import { signToken } from '../core/token.js';
 import { sign, testIdentity } from '../core/keys.js';
 import { serializeInnerList } from '../core/sf.js';
 import { signatureBase, normalizeHeaders } from '../core/httpsig.js';
 import { scenario, NOW, ORIGIN, POLICY, DAY } from './scenario.js';
+import { createPublicKey } from 'node:crypto';
+import { resolveDid, verify as edVerify } from '../core/keys.js';
+import { parseDictionary } from '../core/sf.js';
+import { contentDigest } from '../core/httpsig.js';
+import { canonicalize } from '../core/jcs.js';
+import { argumentsDigest, mcpSigningInput } from '../core/mcp.js';
+import { createVerifier } from '../verifier/index.js';
+
+/** Raw checks of one HTTP vector, independent of any decision: does the signature verify, does the digest match. */
+function rawChecks(request, origin, wbaKeys) {
+  const h = normalizeHeaders(request.headers ?? {});
+  const body = request.body == null ? Buffer.alloc(0) : Buffer.from(request.body);
+  const contentDigestValid = 'content-digest' in h ? h['content-digest'] === contentDigest(body) : null;
+  let signatureValid = null;
+  try {
+    const inputs = parseDictionary(h['signature-input'] ?? ''), sigs = parseDictionary(h['signature'] ?? '');
+    const [label, input] = [...inputs].find(([, x]) => x.items) ?? [];
+    if (input) {
+      const tag = input.params.tag, keyid = input.params.keyid;
+      const key = tag === 'atl' ? resolveDid(keyid) : wbaKeys[keyid] ? createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: wbaKeys[keyid].x }, format: 'jwk' }) : null;
+      if (key) {
+        const base = signatureBase({ method: request.method, targetUri: origin + request.url, headers: h, components: input.items.map((i) => i.value), paramsRaw: input.raw });
+        signatureValid = edVerify(key, base, sigs.get(label).value);
+      }
+    }
+  } catch { signatureValid = null; }
+  return { signatureValid, contentDigestValid };
+}
 
 /** A request signed the way the IETF Web Bot Auth drafts describe: tag "web-bot-auth", keyid = JWK thumbprint. */
 export function signWebBotAuth(identity, request, { now = NOW, ttl = 60, nonce, signatureAgent = '"https://crawler.example"' } = {}) {
@@ -29,7 +58,7 @@ export function buildVectors() {
   const post = (path, body = bookBody) => ({ method: 'POST', url: ORIGIN + path, headers: { 'content-type': 'application/json' }, body });
   const add = (name, about, request, action, expect) => vectors.push({
     name, about, action,
-    request: { method: request.method, url: request.url.replace(ORIGIN, ''), headers: request.headers ?? {}, body: request.body ?? null },
+    request: { method: request.method, url: request.url.replace(ORIGIN, ''), headers: request.headers ?? {}, body: request.body == null ? null : Buffer.from(request.body).toString('utf8') },
     expect: { decision: expect.decision, level: expect.level ?? 0, reason: expect.reason ?? null, required: expect.required ?? null },
   });
   const sign_ = (agent, request, o, name) => agent.signRequest(request, { now: NOW, nonce: 'vector-' + name, ...o });
@@ -90,6 +119,10 @@ export function buildVectors() {
   l2v('untrusted-anchor', 'Operator attested only by an anchor the relying party does not accept', {}, book, { decision: 'refuse', reason: 'untrusted-operator' }, untrusted);
   const borrowed = createAgent({ identity: s.id.subAgent, operator: s.bundleFor(s.id.agent.did) });
   add('operator-other-key', 'An operator attestation issued for another agent and key', sign_(borrowed, { method: 'GET', url: ORIGIN + '/search' }, { level: 1 }, 'borrowed'), { intent: 'search' }, { decision: 'refuse', reason: 'operator-invalid' });
+  // Names this very agent, but binds another key: only the key binding stands in the way.
+  const misboundAtt = signToken(TYPES.operator, { sub: s.id.agent.did, cnf: { jkt: s.id.subAgent.jkt }, iat: NOW - DAY, exp: NOW + 30 * DAY }, s.id.operator);
+  const misbound = createAgent({ identity: s.id.agent, operator: operatorBundle(misboundAtt, [issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: NOW - DAY, exp: NOW + 30 * DAY })]) });
+  add('operator-misbound', 'An operator attestation naming this agent but bound to another key', sign_(misbound, { method: 'GET', url: ORIGIN + '/search' }, { level: 1 }, 'misbound'), { intent: 'search' }, { decision: 'refuse', reason: 'operator-invalid' });
 
   const parent = s.mandate({ depth: 1 });
   const sub = { intent: 'book', amount: 18000, currency: 'EUR' };
@@ -106,20 +139,85 @@ export function buildVectors() {
   const moved = signWebBotAuth(s.id.crawler, { method: 'GET', url: 'https://other.example/search' });
   wba('wba-other-site', 'Web Bot Auth signature made for another site', { ...moved, url: ORIGIN + '/search' }, { decision: 'refuse', reason: 'bad-signature' });
 
-  return {
-    note: 'ATL-0001/D0.3 test vectors for the reference implementation. All keys are public test keys.',
-    now: NOW,
-    relyingParty: {
-      origin: ORIGIN, trustAnchors: [s.id.anchorA.did], principalIssuers: [s.id.personhood.did], policy: POLICY,
-      webBotAuthKeys: { [s.id.crawler.jkt]: { x: s.id.crawler.publicRaw.toString('base64url'), operator: 'https://crawler.example' } },
-    },
-    vectors,
+  const relyingParty = {
+    origin: ORIGIN, trustAnchors: [s.id.anchorA.did], principalIssuers: [s.id.personhood.did], policy: POLICY,
+    webBotAuthKeys: { [s.id.crawler.jkt]: { x: s.id.crawler.publicRaw.toString('base64url'), operator: 'https://crawler.example' } },
   };
+  return { note: 'ATL-0001/D0.3 test vectors for the reference implementation. All keys are public test keys.', now: NOW, relyingParty, vectors };
+}
+
+/** What an edge verifier (steps 1 to 5) must conclude for each HTTP vector, and the raw checks. Added after the fact so that
+ *  every implementation, whatever its language, is held to the same answers. */
+export async function annotate(data) {
+  const { webBotAuthKeys, ...rp } = data.relyingParty;
+  const webBotAuth = { resolveKey: (k) => (webBotAuthKeys[k] ? { publicKey: createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: webBotAuthKeys[k].x }, format: 'jwk' }), operator: webBotAuthKeys[k].operator } : null) };
+  for (const v of data.vectors) {
+    const edge = await createVerifier({ ...rp, webBotAuth, now: () => data.now, classify: () => ({}) }).verifyEdge(v.request);
+    v.expectEdge = { decision: edge.decision, level: edge.level, reason: edge.reason, identified: edge.identified };
+    v.checks = rawChecks(v.request, rp.origin, webBotAuthKeys);
+  }
+  return data;
+}
+
+/** MCP tool calls (Annex G). */
+export function buildMcpVectors() {
+  const s = scenario();
+  const vectors = [];
+  const SERVER = ORIGIN;
+  const args = { city: 'Lyon', nights: 1, amount: 28000, currency: 'EUR' };
+  const book = { intent: 'book', amount: 28000, currency: 'EUR' };
+  const call = (n, o = {}, agent = s.agent, a = args, server = SERVER) => agent.signToolCall({ server, name: 'book_hotel_room', arguments: a, id: 'req-' + n }, { now: NOW, nonce: 'mcp-' + n, ...o });
+  const l2 = (o = {}) => ({ level: 2, intent: 'book', mandate: s.mandate(), principal: s.proof(), ...o });
+  const add = (name, about, message, action, expect) => vectors.push({ name, about, message, action, expect: { decision: expect.decision, level: expect.level ?? 0, reason: expect.reason ?? null, required: expect.required ?? null } });
+
+  add('mcp-l2-book', 'A mandated tool call within the limit', call('l2', l2()), book, { decision: 'accept', level: 2 });
+  add('mcp-l2-provenance', 'A mandated tool call that follows from two earlier records', call('prov', l2({ provenance: [Buffer.alloc(32, 7), Buffer.alloc(32, 8)] })), book, { decision: 'accept', level: 2 });
+  add('mcp-l1-search', 'An identified agent calling a search tool', s.agent.signToolCall({ server: SERVER, name: 'search_rooms', arguments: { city: 'Lyon' }, id: 'req-l1' }, { level: 1, intent: 'search', now: NOW, nonce: 'mcp-l1' }), { intent: 'search' }, { decision: 'accept', level: 1 });
+  add('mcp-anonymous', 'A tool call without agentTrust is level L0', { jsonrpc: '2.0', id: 'req-anon', method: 'tools/call', params: { name: 'book_hotel_room', arguments: args } }, book, { decision: 'refuse', reason: 'insufficient-level', required: 2 });
+  const tampered = call('tampered', l2()); tampered.params.arguments = { ...args, amount: 100 };
+  add('mcp-tampered-arguments', 'Arguments changed after signing', tampered, { ...book, amount: 100 }, { decision: 'refuse', reason: 'bad-digest' });
+  const renamed = call('renamed', l2()); renamed.params.name = 'pay_invoice';
+  add('mcp-other-tool', 'Tool name changed after signing', renamed, book, { decision: 'refuse', reason: 'bad-signature' });
+  add('mcp-other-server', 'Signed for another MCP server', call('server', l2(), s.agent, args, 'https://other.example'), book, { decision: 'refuse', reason: 'bad-signature' });
+  const upLevel = call('uplevel', { level: 1, intent: 'book' }); upLevel.params._meta.agentTrust.trustLevel = 2;
+  add('mcp-member-changed', 'A member changed after signing', upLevel, book, { decision: 'refuse', reason: 'bad-signature' });
+  add('mcp-expired', 'Signature past its validity', s.agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'req-exp' }, { ...l2(), now: NOW - 400, nonce: 'mcp-exp' }), book, { decision: 'refuse', reason: 'stale' });
+  add('mcp-limit-exceeded', 'Amount above the limit of the mandate', call('over', l2(), s.agent, { ...args, amount: 45000 }), { ...book, amount: 45000 }, { decision: 'refuse', reason: 'limit-exceeded' });
+  add('mcp-intent-mismatch', 'Declared "book", the server classifies the tool as "pay"', call('mismatch', l2()), { intent: 'pay', amount: 28000, currency: 'EUR' }, { decision: 'refuse', reason: 'intent-mismatch' });
+  add('mcp-wrong-audience', 'Mandate for another relying party', call('aud', l2({ mandate: s.mandate({ audience: 'https://other.example' }) })), book, { decision: 'refuse', reason: 'wrong-audience' });
+  add('mcp-mandate-other-key', 'Mandate bound to another key', call('key', l2({ mandate: s.mandate({ cnf: { jkt: s.id.subAgent.jkt } }) })), book, { decision: 'refuse', reason: 'mandate-invalid' });
+  const old = call('old', { level: 1, intent: 'book' }); old.params._meta.agentTrust.atlVersion = '0.2';
+  add('mcp-unsupported-version', 'An agentTrust object of another version', old, book, { decision: 'refuse', reason: 'unsupported-version' });
+  add('mcp-not-tools-call', 'Another JSON-RPC method', { jsonrpc: '2.0', id: 'x', method: 'tools/list', params: {} }, {}, { decision: 'refuse', reason: 'malformed' });
+
+  const { webBotAuthKeys, ...relyingParty } = buildVectors().relyingParty;
+  for (const v of vectors) {
+    const at = v.message.params?._meta?.agentTrust;
+    let signatureValid = null;
+    if (at?.signature && at.agentId) { try { signatureValid = edVerify(resolveDid(at.agentId), mcpSigningInput({ tool: v.message.params.name, audience: SERVER, agentTrust: at }), Buffer.from(at.signature, 'base64url')); } catch { signatureValid = null; } }
+    v.checks = { signatureValid, argumentsDigestValid: at ? at.argumentsDigest === argumentsDigest(v.message.params.arguments) : null };
+  }
+  return { note: 'ATL-0001/D0.3 MCP tool-call vectors (Annex G). All keys are public test keys.', now: NOW, server: SERVER, relyingParty, vectors };
+}
+
+/** JSON Canonicalization Scheme (RFC 8785) cases, as JSON text in and canonical text out. */
+export function buildJcsVectors() {
+  const inputs = [
+    '{"b":2,"a":1}', '{"a":{"d":[3,{"z":1,"y":2}],"c":null}}', '[]', '{}', 'true', 'null', '"x"',
+    '[0, -0, 1, -1, 1.5, 0.1, 100, 1E2, 1e21, 1e20, 1e-6, 1e-7, -1e-7, 123456789012345678000, 5e-324, 1.7976931348623157e308, 333333333.3333333, 0.000001234, 9007199254740991]',
+    String.raw`["\u0000\u001f\b\f\n\r\t", "\"\\/", "€", "😀", "  ", "\u007f"]`,
+    String.raw`{"":1,"😀":2,"a":3,"A":4,"":5,"é":6}`,
+    String.raw`{"numbers":[1.0,2.50,-0.0],"text":"café"}`,
+  ];
+  return { note: 'RFC 8785 canonicalization cases. Numbers above 2^53 are excluded: languages read them differently.', vectors: inputs.map((input) => ({ input, canonical: canonicalize(JSON.parse(input)) })) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = fileURLToPath(new URL('../../test-vectors/vectors.json', import.meta.url));
-  const data = buildVectors();
+  const dir = (n) => fileURLToPath(new URL('../../test-vectors/' + n, import.meta.url));
+  const out = dir('vectors.json');
+  const data = await annotate(buildVectors());
+  writeFileSync(dir('mcp-vectors.json'), JSON.stringify(buildMcpVectors(), null, 2) + '\n');
+  writeFileSync(dir('jcs-vectors.json'), JSON.stringify(buildJcsVectors(), null, 2) + '\n');
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   const sizes = data.vectors.map((v) => (v.request.headers['agent-trust'] ?? '').length).filter(Boolean);
   console.log(`${data.vectors.length} vectors written to ${out}; Agent-Trust field: ${Math.min(...sizes)} to ${Math.max(...sizes.filter((n) => n < 8000))} octets`);

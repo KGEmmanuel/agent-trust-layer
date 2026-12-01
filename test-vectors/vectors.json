@@ -59,6 +59,16 @@
         "level": 0,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 0,
+        "reason": null,
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": null,
+        "contentDigestValid": null
       }
     },
     {
@@ -82,6 +92,16 @@
         "level": 0,
         "reason": "insufficient-level",
         "required": 2
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 0,
+        "reason": null,
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": null,
+        "contentDigestValid": null
       }
     },
     {
@@ -105,6 +125,16 @@
         "level": 1,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
       }
     },
     {
@@ -125,77 +155,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l1-book\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:1C4dpwC1oKgm3tvx0TQ/4esBIPiWZPmRue6eAKDPG+Q2E/O6ccbjCGjaXEIOOG+2718FXoyvpdwXF23fD062CQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 1,
         "reason": "insufficient-level",
         "required": 2
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -216,77 +192,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-book\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:E6wQyvflSgneNwqhyrO2krg3L6nW/XLkx9c4IJV6GG0raZpp6IOJnp2WcUTdoXR2I+bz0OTpI6gS36/0AgL1Cg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -307,77 +229,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-book-single-use\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:M9fI3UzSjVWJMbTDLHiIBMdURdEpQ/DsJxDYym3WPo2Ks/GYVL/DXIyFvJJryc07dIqZSPiB4rWm56DZvtyXCA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -398,77 +266,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-book-provenance\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:EtlTXrgpxnQ/5edDxkcWIrbo6c0qHz7QKFHFr9tvuUcNnnZd+NpYlQvv9e/aKIFFncQqZSWuS2GsgdBkaCNCDg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -490,77 +304,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"idempotency-key\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-book-idempotency\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:jdnN9J2pBI9wxgCcs9y2IYxMlaUe6c0hBtZbMduvrU7VXdaPEUtRUKM1PgYMtazA4rvAsbSXc5DX9kPkMqKJCQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -579,77 +339,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-submit-limits\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:3FOy78eryAnALrg4y9hZi3Bicaz77IxQZJ5rLVCV4KKwNzlo7hFXXLw4yZzPbJ/aFSd703FNGvsBoMYWvY+tCg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept-with-limits",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -668,77 +374,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-contact-confirm\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:u9AOolSS32ZimbM6rYiN+M4lTMnza16RqIWCT+Etw7uJepF7HQt5cSeVzdrV2BsQsUz8H3M2E4HB8nIKTAG/AQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "confirm",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -759,77 +411,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l3-claimed-pay\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:gm8h76ui6jMiiybKma0tl1d8Wzpo6IUCIpM2dDWLmIwmEbm1pNvo7nxL3UitRFayLOhVGUqh6xiyCWc0LL+rAQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 2,
         "reason": "insufficient-level",
         "required": 3
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -850,77 +448,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-l2-book-did-jwk\";keyid=\"did:jwk:eyJrdHkiOiJPS1AiLCJjcnYiOiJFZDI1NTE5IiwieCI6Ill6OWFRdzdjTHhlNWNXbU81dzdMUWJiRXhwdWgwNC0tMVhyVlEwNzk5UGsifQ#0\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:PWHWgHY7TjoJAuyFThsPDckCBvwwuZPkzitGIJ/lFt9yULxjIgNsbcz7AaWTGMJPFcIiP3+5VKTPimuXJuZjCw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -948,6 +492,16 @@
         "level": 0,
         "reason": "bad-digest",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "bad-digest",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": false
       }
     },
     {
@@ -971,6 +525,16 @@
         "level": 0,
         "reason": "bad-signature",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "bad-signature",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": false,
+        "contentDigestValid": null
       }
     },
     {
@@ -991,77 +555,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-other-target\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:VKcIy+vEr4/WLkrZFjw81R1gCPybARK1CveGhCQma9gD9PJvnBKNPMeunxnKYdL/4ZpgYTZxrBC1K1wlIep7Dw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "bad-signature",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "bad-signature",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": false,
+        "contentDigestValid": true
       }
     },
     {
@@ -1082,77 +592,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115200;expires=1796115260;nonce=\"vector-expired\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:9FuY8akFQTQJmKTU7U/hb9ra/84Ji1tTzmieOlOQpauaT+9nw5ah5sKvYDJjGWuIbKTj6Xaz9fyhUIi5GHmdBg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "stale",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "stale",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1174,6 +630,16 @@
         "level": 0,
         "reason": "malformed",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "malformed",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": null,
+        "contentDigestValid": null
       }
     },
     {
@@ -1197,6 +663,16 @@
         "level": 0,
         "reason": "malformed",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "malformed",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": false,
+        "contentDigestValid": null
       }
     },
     {
@@ -1218,6 +694,16 @@
         "level": 0,
         "reason": "too-large",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "too-large",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": null,
+        "contentDigestValid": null
       }
     },
     {
@@ -1241,6 +727,16 @@
         "level": 0,
         "reason": "unsupported-version",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "unsupported-version",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": false,
+        "contentDigestValid": null
       }
     },
     {
@@ -1264,6 +760,16 @@
         "level": 0,
         "reason": "operator-unknown",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "operator-unknown",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
       }
     },
     {
@@ -1284,77 +790,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-intent-mismatch\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:OJV0zXMYwsm0lfVrYnlQtksYgg+m+wkvCq8l2qYs8F9nKzoL7VOhaPf8/gNq6fUATpqCJFi3UESEwVOsHiQiBA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "intent-mismatch",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1375,77 +827,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-limit-exceeded\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:Bhy0xnEm95grExbIvMMs5kPpDd8gbOVSui/nYwOPuro/DbhJXVWiWgYGX+chgbBbKdnpxedcTcD3fHPVh8jADg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "limit-exceeded",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1466,77 +864,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-other-currency\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:r/IQna06pPnBbaJ7IZwck3WEFZgutBzUoY1u0i3KDhFi+UTCnoj/pAu0b1mmNhS6t84rIRDG1tqIwcP1DgX7BA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "limit-exceeded",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1557,77 +901,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-out-of-scope\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:HF1B4whF+BZ0WabnuYA2Otbsh2/H4V4hRz36SbTfzn70CeD9/QpdeBkRUsd4OdWiaqskzPA8p4qD7iCOhyK6Cw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "out-of-scope",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1648,77 +938,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-wrong-audience\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:/x0es//nErVM65VqQEp2UwMo5DyZQr1yxRGRPwStItgGGt7Bo82S+NAw/ZWfP99oNeeYo7Agl2s9GV0tLT7xBw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "wrong-audience",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1739,77 +975,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-mandate-expired\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:5H848RaTbUi51n2xRj5NjiUB2q8XJ8r0LNZWB6wG+ygdpvOFqarhiVUZcj3r5E4i8YpXqnxx9sGY10WAxyB+CA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-expired",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1830,77 +1012,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-mandate-other-agent\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:M1bri6ohR5Lg6YHX1/5GMIn7ZMRSOUYUjsW3ijqjVhv/xqklTkKVVGBdu1KN7/8iq35cMswrNVXgvfydFL8vAg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -1921,77 +1049,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-mandate-other-key\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:Lp66vZmJwQFyVnQmLPIV9qaBe4UyyRwq8yQrjouple6Qw7Y2H+n6ULS5B5YuNut7IqBcGD8Jd0vFb87ZMkE7Cw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2012,77 +1086,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-mandate-unknown-use\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:EgBUe3FW7+2xDr8QBrilIgnmdgEZZhE/gQM82Bbw8dGC7zxCfzUVfSfgS2vhzx12Hi5A7v4O4WUKxXGf0hBADw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2103,77 +1123,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-principal-unknown-issuer\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:mXb1L5m6KjziaSNg0XPObq6HVhdlcnQC8k5EopqkyLYf4HcdgjvIVsrU7WXQXlQRyVvvBfwNQphNjXKIccR+AA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "principal-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2194,77 +1160,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-principal-other-audience\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:nADM2JnyoYxyHSFcMtdruVA8nsCRMRZnlD2sGG6ZpriGSDbIzMsDIQ1CFECg1qM3By8djA2hrfNGkGXoeOEOAg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "principal-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2285,77 +1197,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-token-confusion\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:Rm+fduFjxwgBEzboRy5Igf3BU7bX/u4+HaWxQraHxq9xNGoKfi/7acfjUdnW2ZHkP39Ki/gTcAn9o1QKkRQ8AQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2376,77 +1234,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-untrusted-anchor\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:rp0M+Z+SAcpk+JasQ/PGnVwSBz30A83bjwusd9Jv87rRrZ2G/QvBj+HdHfUaQ8rVtGZ8U9rwoLlJdNqDW1hnCg==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "untrusted-operator",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "untrusted-operator",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2470,6 +1274,49 @@
         "level": 0,
         "reason": "operator-invalid",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "operator-invalid",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
+      }
+    },
+    {
+      "name": "operator-misbound",
+      "about": "An operator attestation naming this agent but bound to another key",
+      "action": {
+        "intent": "search"
+      },
+      "request": {
+        "method": "GET",
+        "url": "/search",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSJ9.KPEhCGTCg5XzGz4qRR895_fqUr8eFGmx48uVe6oJe-X7hUPggmvX3EM323Le_z-BKvVVJi8gqEb1sf3DLFeMCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", trust-level=1",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-misbound\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:s1dHj11pYBo8bUB5z/0m64stXCqCkcUe8BSKyp4dyi7U0jWrONbcbpGSA/LgEO0Fn0eOhXEljwA6PxWcZv6WDw==:"
+        },
+        "body": null
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "operator-invalid",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "operator-invalid",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
       }
     },
     {
@@ -2490,77 +1337,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-ok\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:zlK/tivG4t5QpvE24F+SPRQMZhEas3P0xnnL0Tp21GxudOLT3VnDFxT69xlA5Fu9Z32SnGi8xKA53U79eNkVCw==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "accept",
         "level": 2,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2581,77 +1374,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-widened-limit\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:mmrsseHj/Te3pbihZo6I6OibZKRfteNrKbnT2yBZQdkApde5t2oAxkaCK9kbXdP3Ce4UB4iQlsdRqwrAbVyvAA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-widened",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2672,77 +1411,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-other-audience\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:yIGoXdFajOhtiVP00f+iBPwCH61yXoIoCGeJ7iKFcq8w5M3o9HLehf4fHFP8yuyJnOR7j/HRmjW3hedqy98EDA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-widened",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2763,77 +1448,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-widened-use\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:HAPtjZP4Z9x0OoUGRQSBI8M7oyzRcUP1DSbbDKM+7b6DncG+/wqevYSi68MCipI5G7CwMHPvbuoq+2tl0XHkDQ==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-widened",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2854,77 +1485,23 @@
           "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-no-depth\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
           "signature": "atl=:DD/VIZC9YYNxXd2L01hvDBjuU0O3wbV5byPV7mzFIQlBx83VIq/b7Fj9FoIhLC8XTt8ikECgj17jKfX1Fo/UDA==:"
         },
-        "body": {
-          "type": "Buffer",
-          "data": [
-            123,
-            34,
-            114,
-            111,
-            111,
-            109,
-            34,
-            58,
-            34,
-            100,
-            111,
-            117,
-            98,
-            108,
-            101,
-            34,
-            44,
-            34,
-            110,
-            105,
-            103,
-            104,
-            116,
-            115,
-            34,
-            58,
-            50,
-            44,
-            34,
-            97,
-            109,
-            111,
-            117,
-            110,
-            116,
-            34,
-            58,
-            50,
-            56,
-            48,
-            48,
-            48,
-            44,
-            34,
-            99,
-            117,
-            114,
-            114,
-            101,
-            110,
-            99,
-            121,
-            34,
-            58,
-            34,
-            69,
-            85,
-            82,
-            34,
-            125
-          ]
-        }
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
       },
       "expect": {
         "decision": "refuse",
         "level": 0,
         "reason": "mandate-widened",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {
@@ -2948,6 +1525,16 @@
         "level": 1,
         "reason": null,
         "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
       }
     },
     {
@@ -2974,6 +1561,16 @@
         "level": 1,
         "reason": "insufficient-level",
         "required": 2
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": null
       }
     },
     {
@@ -2997,6 +1594,16 @@
         "level": 0,
         "reason": "untrusted-operator",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "untrusted-operator",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": null,
+        "contentDigestValid": null
       }
     },
     {
@@ -3020,6 +1627,16 @@
         "level": 0,
         "reason": "bad-signature",
         "required": null
+      },
+      "expectEdge": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "bad-signature",
+        "identified": false
+      },
+      "checks": {
+        "signatureValid": false,
+        "contentDigestValid": null
       }
     }
   ]

@@ -1,3 +1,12 @@
 spec/src/*.html
 node_modules/
 *.log
+
+# Python
+python/.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# Go
+edge/atl-edge
+edge/atl-edge.exe
