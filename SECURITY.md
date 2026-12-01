@@ -8,6 +8,6 @@ A flaw in the protocol design (a way to forge a level, replay a mandate, link a 
 
 The reference code under `reference/` is experimental and not for production use. Report vulnerabilities in it privately before any public disclosure.
 
-**Contact: TO BE SET before the repository is made public.** Use a dedicated address or the hosting platform's private vulnerability reporting.
+Use GitHub's private vulnerability reporting: on the repository page, open the **Security** tab and choose **Report a vulnerability**. The report is visible to the maintainers only.
 
 Please include the affected version, a description and, if possible, a reproduction. You will receive an acknowledgement, and credit in the fix unless you prefer otherwise.
