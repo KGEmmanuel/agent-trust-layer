@@ -141,7 +141,7 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	srv := &http.Server{Addr: ":" + port, Handler: atl.NewProxy(v, atl.ProxyConfig{Upstream: up, RequireL1: list(os.Getenv("ATL_EDGE_REQUIRE_L1"))}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second}
+	srv := &http.Server{Addr: ":" + port, Handler: atl.NewProxy(v, atl.ProxyConfig{Upstream: up, RequireL1: list(os.Getenv("ATL_EDGE_REQUIRE_L1")), PublicStats: os.Getenv("ATL_EDGE_STATS") == "public"}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second}
 	log.Printf("atl-edge %s listening on :%s, origin %s, upstream %s, %d anchors", atl.Version, port, origin, up.Host, len(list(os.Getenv("ATL_EDGE_TRUST_ANCHORS"))))
 	log.Fatal(srv.ListenAndServe())
 }

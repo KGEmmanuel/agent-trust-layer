@@ -40,6 +40,7 @@ ATL_EDGE_TRUST_ANCHORS=did:key:z6Mk... ATL_EDGE_REQUIRE_L1=/api/search ./atl-edg
 | `ATL_EDGE_STATELESS_L1` | `true` to keep no nonces for safe L1 requests of at most 60 s (clause 6.4) |
 | `ATL_EDGE_REVOKED` | revoked agent or operator DIDs, comma-separated |
 | `ATL_EDGE_WBA_KEYS` | keys accepted under IETF Web Bot Auth, as JSON `{"<JWK thumbprint>": {"x": "...", "operator": "..."}}` |
+| `ATL_EDGE_STATS` | `public` to publish counters at `/.well-known/atl-edge/stats`: requests seen, passed on by level, refused by step of clause 8.1. Totals only, never per request; in memory, reset on restart |
 | `PORT` | listening port (default 8080) |
 
 `GET /.well-known/atl-edge` describes the instance. `docker build -f edge/Dockerfile .` from the repository root builds an image; the tests run during the build.

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The edge as a reverse proxy (Annex F): it performs steps 1 to 5 in front of an application, refuses what does not
@@ -30,12 +31,20 @@ type ProxyConfig struct {
 	Upstream  *url.URL // where verified requests go
 	RequireL1 []string // path prefixes where an unidentified request is refused
 	MaxBody   int64    // octets of request body read (default 1 MiB)
+	// Stats, if set, counts what the edge passes and refuses. PublicStats publishes the totals at
+	// /.well-known/atl-edge/stats; they say nothing of any single request.
+	Stats       *Stats
+	PublicStats bool
 }
 
 // NewProxy returns the handler of the edge.
 func NewProxy(v *Verifier, pc ProxyConfig) http.Handler {
 	if pc.MaxBody <= 0 {
 		pc.MaxBody = 1 << 20
+	}
+	stats := pc.Stats
+	if stats == nil {
+		stats = NewStats(time.Now())
 	}
 	rp := httputil.NewSingleHostReverseProxy(pc.Upstream)
 	direct := rp.Director
@@ -53,12 +62,18 @@ func NewProxy(v *Verifier, pc ProxyConfig) http.Handler {
 			send(w, http.StatusOK, map[string]any{"software": "atl-edge", "atlVersion": Version, "origin": v.cfg.Origin, "steps": "1-5", "maxLevel": 1}, nil)
 			return
 		}
+		if r.URL.Path == "/.well-known/atl-edge/stats" && r.Method == http.MethodGet && pc.PublicStats {
+			send(w, http.StatusOK, stats.View(), map[string]string{"Cache-Control": "no-store"})
+			return
+		}
 		body, err := io.ReadAll(io.LimitReader(r.Body, pc.MaxBody+1))
 		if err != nil {
+			stats.refuse(1)
 			send(w, http.StatusBadRequest, map[string]string{"error": "refused"}, nil)
 			return
 		}
 		if int64(len(body)) > pc.MaxBody {
+			stats.refuse(1)
 			send(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "refused"}, nil)
 			return
 		}
@@ -72,18 +87,21 @@ func NewProxy(v *Verifier, pc ProxyConfig) http.Handler {
 			r.Header.Del(k)
 		}
 		if res.Decision != "pass" {
-			// As at the application: say nothing of which check failed (8.2).
+			// As at the application: say nothing of which check failed (8.2). Only the totals count it.
+			stats.refuse(StepOf(res.Reason))
 			send(w, http.StatusForbidden, map[string]string{"error": "refused"}, nil)
 			return
 		}
 		if res.Level < 1 {
 			for _, p := range pc.RequireL1 {
 				if strings.HasPrefix(r.URL.Path, p) {
+					stats.refuse(9)
 					send(w, http.StatusForbidden, map[string]string{"error": "refused"}, map[string]string{"Agent-Trust-Required": "level=1"})
 					return
 				}
 			}
 		}
+		stats.pass(res.Level)
 		r.Header.Set(HeaderLevel, strconv.Itoa(res.Level))
 		r.Header.Set(HeaderIdentified, strconv.FormatBool(res.Identified))
 		if res.Identified {
