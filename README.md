@@ -44,8 +44,11 @@ Set `CHROME_PATH` if Chrome is not at the default Windows location.
 |---|---|---|
 | `spec/` | The specification, French and English | Draft 0.3 |
 | `reference/verifier/` | Relying-party verifier and middleware (Node.js) | L0 to L2, experimental |
-| `reference/agent/` | Agent-side signing library (Node.js) | L0 to L2, experimental |
-| `test-vectors/` | 44 requests with the expected decision | Generated |
+| `reference/agent/` | Agent-side signing library (Node.js), HTTP and MCP tool calls | L0 to L2, experimental |
+| `python/` | Agent-side library in Python: HTTP (with `httpx`) and MCP tool calls | L0 to L2, experimental; not on PyPI |
+| `edge/` | Edge verifier in Go (steps 1 to 5 of clause 8.1) and a reverse proxy | L0 and L1, experimental |
+| `test-vectors/` | 45 HTTP requests, 15 MCP tool calls and 11 canonical-JSON cases, with the expected results | Generated |
+| `interop/` | Checks that the three implementations accept each other's output | Run by hand |
 
 ## How to take part
 

@@ -92,7 +92,7 @@ app.use(middleware(verifier));
 | 7, 8 | Levels L0 to L2, ten verification steps, four decisions, receipts for what is accepted | Implemented. L3 and L4: not implemented; a request claiming them is evaluated as L2 at most |
 | 9.2, 9.3 | Selective disclosure, unlinkable proofs | **Not met for the principal proof.** See below |
 | 9.4 | Verifiable threshold lifting of anonymity | Not implemented |
-| Annex G | MCP binding | Not implemented |
+| Annex G | MCP binding | Implemented: `signToolCall` and `verifyToolCall`, with `test-vectors/mcp-vectors.json` |
 
 ## Known gaps
 
@@ -102,7 +102,7 @@ app.use(middleware(verifier));
 - **Web Bot Auth.** Keys must be registered with the verifier; the key directory of that work is not fetched. Only `@authority` and `signature-agent` are handled as its covered components.
 - **Structured fields.** Strings, tokens, integers, byte sequences, booleans, inner lists and parameters. Decimals, dates and display strings are rejected.
 - **Signature components.** `@method`, `@target-uri`, `@authority`, `content-digest`, `agent-trust`, `signature-agent` and `idempotency-key` only.
-- **Languages.** JavaScript only. Agent frameworks are mostly written in Python, and edge verifiers in Rust or Go; neither exists here.
+- **Languages.** This directory is JavaScript. A Python agent library is in `../python/` and a Go edge verifier in `../edge/`; neither is a full verifier.
 - **Policy location.** The policy is served at `/.well-known/atl-policy`, a path chosen here; the specification does not yet name one.
 
 ## Layout

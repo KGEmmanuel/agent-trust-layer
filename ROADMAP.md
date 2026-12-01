@@ -23,7 +23,7 @@ Deferred to later versions:
 - reputation and abuse cost (clause 5.6);
 - the selective-disclosure proof suite (clause 9.2);
 - threshold lifting of anonymity, and so levels L3 and L4 (clause 9.4);
-- bindings other than HTTP (clause 6.6).
+- bindings other than HTTP and MCP (clause 6.6 and Annex G).
 
 ## Milestones
 
@@ -34,8 +34,8 @@ Deferred to later versions:
 | M3 | Reference verifier (one web framework) and agent signing library | Both pass the test vectors |
 | M4 | Test vectors and a public demonstration service | A third party reproduces the verdicts |
 | M5 | Survey of related work and alignment | Annex G of Draft 0.3 states the relation; alignment itself (Web Bot Auth profile, delegation draft, transparency receipts) is not done |
-| M5b | A Python agent library and a verifier that runs at the edge (Rust or Go) | Both pass the test vectors |
-| M5c | MCP binding implemented | A tool server refuses an out-of-mandate call in a test |
+| M5b | A Python agent library and a verifier that runs at the edge (Rust or Go) | Done 2026-12-01: `python/` and `edge/` (Go) pass the test vectors and accept each other's output (`interop/`) |
+| M5c | MCP binding implemented | Done 2026-12-01: the reference verifier refuses out-of-mandate, replayed and altered tool calls (`mcp-vectors.json`) |
 | M6 | First relying party enforcing L2 on a real action | The relying party says so publicly |
 | M7 | Internet-Draft for the HTTP binding | Submitted |
 | M8 | Two independent, interoperating implementations | Transfer to a neutral body begins (see GOVERNANCE.md) |

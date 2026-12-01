@@ -51,7 +51,7 @@ module.exports = {
 <li>une signature produite selon les travaux de l’IETF sur le trafic automatisé signé peut être acceptée au niveau L1 (voir 7.3) ;</li>
 <li>le vocabulaire des intentions s’enrichit de la lecture privée, de la suppression, de l’exécution et de l’approbation (voir Annexe B).</li>
 </ul>
-<p>L’Annexe E énumère les modifications article par article. L’Annexe G situe l’ATL parmi les spécifications voisines et donne une liaison provisoire au Model Context Protocol.</p>
+<p>L’Annexe E énumère les modifications article par article. L’Annexe G situe l’ATL parmi les spécifications voisines et donne une liaison au Model Context Protocol.</p>
 
 <h2 class="front">Introduction</h2>
 <p>Une requête envoyée aujourd’hui par un agent d’IA est techniquement indiscernable d’une requête envoyée par une personne ou par un robot malveillant. Les défenses actuelles reposent sur des signaux indirects (adresse réseau, tests de type CAPTCHA, analyse du comportement) que les agents contournent de mieux en mieux. Répondre à une IA par une IA plus forte crée une course aux armements sans fin. Les attaques menées par des agents (fraude, hameçonnage à grande échelle, injection de requêtes, recherche automatisée de failles) exploitent ce vide.</p>
@@ -322,7 +322,7 @@ Signature: atl=:…:</pre>
 <p>Les montants sont des entiers exprimés dans l’unité mineure de la monnaie.</p>
 
 <h3><span class="num">6.6</span> Autres liaisons</h3>
-<p>Le même modèle d’information peut être lié à d’autres protocoles d’application, tels que MCP [B20], le courrier électronique et les interfaces orientées messages. Une liaison doit conserver les membres du Tableau 2, doit signer l’équivalent des composants énumérés en 6.3, et doit offrir les garanties de fraîcheur de 6.4. L’Annexe G donne une liaison provisoire à MCP. Les autres liaisons sont hors du champ du présent projet.</p>
+<p>Le même modèle d’information peut être lié à d’autres protocoles d’application, tels que MCP [B20], le courrier électronique et les interfaces orientées messages. Une liaison doit conserver les membres du Tableau 2, doit signer l’équivalent des composants énumérés en 6.3, et doit offrir les garanties de fraîcheur de 6.4. L’Annexe G donne une liaison à MCP. Les autres liaisons sont hors du champ du présent projet.</p>
 
 <h2 class="pb"><span class="num">7</span> Niveaux de confiance</h2>
 <h3><span class="num">7.1</span> Définition</h3>
@@ -522,7 +522,7 @@ Signature: atl=:…:</pre>
 <li><b>Format de la liste de révocation.</b> Les exigences de 5.2 sont énoncées ; un format est cité en exemple, aucun n’est imposé.</li>
 <li><b>Reçus et services de transparence.</b> La question de savoir si les reçus doivent prendre la forme spécifiée pour les services de transparence [B26], [B31] est ouverte.</li>
 <li><b>Trafic automatisé signé.</b> L’acceptation en L1 de signatures produites selon [B28] est décrite en 7.3 sans profil complet, et ces travaux sont encore en cours.</li>
-<li><b>Liaison à MCP.</b> La liaison de l’Annexe G est provisoire et n’a pas été mise en œuvre.</li>
+<li><b>Liaison à MCP.</b> La liaison de l’Annexe G est mise en œuvre et couverte par des vecteurs d’essai, mais elle est informative. La question de savoir si elle doit devenir normative, et comment elle suit les évolutions de MCP et de son champ de métadonnées, est ouverte.</li>
 <li><b>Engagement relatif aux brevets.</b> Il n’est pas en vigueur (voir l’Avertissement).</li>
 </ol>
 
@@ -546,7 +546,7 @@ Signature: atl=:…:</pre>
 <tr><td>9.3, 9.4</td><td>Identifiants du mandant propres à chaque service ; simple partage de secret.</td><td>Impossibilité de rapprochement pour tout ce qu’une requête divulgue ; parts vérifiables par la partie utilisatrice.</td></tr>
 <tr><td>10</td><td>Douze menaces.</td><td>Dix-huit menaces.</td></tr>
 <tr><td>Annexe B</td><td>Dix intentions.</td><td>Quatorze intentions.</td></tr>
-<tr><td>Annexe G</td><td>—</td><td>Nouvelle : travaux connexes ; liaison provisoire à MCP.</td></tr>
+<tr><td>Annexe G</td><td>—</td><td>Nouvelle : travaux connexes ; liaison à MCP, avec ses vecteurs d’essai.</td></tr>
 </table>
 
 <h2 class="annex" data-toc="Annexe F (informative) — Intégration à la pile réseau"><span>Annexe F</span><span>(informative)</span><span>Intégration à la pile réseau</span></h2>
@@ -569,6 +569,7 @@ Signature: atl=:…:</pre>
 <li><b>dans l’application ou l’outil</b>, une fois la requête analysée : les étapes 6 à 10. C’est là seulement que l’on sait qu’une requête est un paiement et quel champ en porte le montant, y compris lorsque toutes les requêtes vont à une même adresse, comme avec GraphQL ou MCP.</li>
 </ol>
 <p>Une partie utilisatrice peut exécuter les dix étapes dans l’application. Elle ne doit pas exécuter les étapes 6 à 10 en un point qui ne peut pas qualifier l’action (voir 5.4). La partie utilisatrice fournit ce que l’ATL ne peut pas fournir à sa place : sa politique (voir 7.2), sa propre qualification de l’action, et le registre de l’usage des mandats.</p>
+<p class="note"><b>NOTE</b> — Les implémentations de référence publiées avec le présent projet comprennent un vérificateur de bordure, qui exécute les seules étapes 1 à 5, transmet à l’application les niveaux L0 et L1 avec le résultat de sa vérification, et rend sur ces étapes les mêmes résultats que le vérificateur complet pour chaque vecteur d’essai.</p>
 <figure>{{FIG:path}}<figcaption>Figure F.1 — Parcours d’une requête et points d’intégration</figcaption></figure>
 <h4>F.3 Intermédiaires et sécurité du transport</h4>
 <p>Les serveurs mandataires, les répartiteurs de charge, les réseaux de diffusion de contenu et les points de terminaison TLS ne nécessitent aucune modification, à une condition : la partie utilisatrice vérifie la signature par rapport à son adresse publique, tirée de sa propre configuration (voir 6.3), et non par rapport à l’adresse à laquelle son serveur d’arrière-plan reçoit la requête, que de tels intermédiaires modifient couramment. Un intermédiaire qui altère la méthode, le contenu ou les champs ATL invalide la signature, et la requête est alors refusée (voir 7.3).</p>
@@ -576,7 +577,7 @@ Signature: atl=:…:</pre>
 <h4>F.4 Autres protocoles d’application</h4>
 <p>Le même positionnement vaut pour tout protocole d’application auquel l’ATL est lié (voir 6.6 et Annexe G) : la fonction ATL se situe entre la logique de l’agent ou du service et le protocole qui transporte le message.</p>
 
-<h2 class="annex" data-toc="Annexe G (informative) — Travaux connexes et liaison provisoire à MCP"><span>Annexe G</span><span>(informative)</span><span>Travaux connexes et liaison provisoire à MCP</span></h2>
+<h2 class="annex" data-toc="Annexe G (informative) — Travaux connexes et liaison à MCP"><span>Annexe G</span><span>(informative)</span><span>Travaux connexes et liaison à MCP</span></h2>
 <h4>G.1 Travaux connexes</h4>
 <p>Plusieurs spécifications traitent des parties du même problème. L’ATL est conçu pour se composer avec elles. Le Tableau G.1 indique la relation telle qu’elle est comprise à la date du présent projet ; plusieurs de ces documents sont des travaux en cours et peuvent avoir changé.</p>
 <div class="cap">Tableau G.1 — Relation avec les spécifications connexes</div>
@@ -592,10 +593,11 @@ Signature: atl=:…:</pre>
 <tr><td>Management et réglementation des systèmes d’IA [B13], [B15], [B16]</td><td>La manière dont une organisation gouverne les systèmes d’IA qu’elle exploite.</td><td>Contexte de l’audit exigé en L4 (voir Tableau 3). L’ATL enregistre des actions ; il n’évalue pas un système.</td></tr>
 <tr><td>Protocoles des réseaux de paiement pour les agents</td><td>Mandats et signatures pour les paiements par carte.</td><td>L’ATL ne les remplace pas pour les paiements par carte. Il traite les actions hors paiement, selon les mêmes principes.</td></tr>
 </table>
-<h4>G.2 Liaison provisoire à MCP</h4>
-<p>Le présent paragraphe est provisoire. Il n’a pas été mis en œuvre et il est donné pour recueillir des observations.</p>
+<h4>G.2 Liaison à MCP</h4>
+<p>Le présent paragraphe est informatif. Il est mis en œuvre dans les implémentations de référence et vérifié par les vecteurs d’essai <code>mcp-vectors.json</code> et <code>jcs-vectors.json</code> publiés avec le présent projet. Il peut évoluer en fonction des observations et du Model Context Protocol lui-même.</p>
 <p>Dans un appel d’outil du Model Context Protocol, les informations ATL sont portées dans le champ <code>_meta</code> des paramètres, sous la clé <code>agentTrust</code>, sous la forme d’un objet JSON comportant les membres suivants : <code>atlVersion</code>, <code>agentId</code>, <code>operator</code> ou <code>operatorDigest</code>, <code>principal</code>, <code>mandate</code>, <code>intent</code>, <code>provenance</code>, <code>trustLevel</code>, <code>created</code>, <code>expires</code>, <code>nonce</code>, <code>argumentsDigest</code> et <code>signature</code>.</p>
-<p>Le membre <code>argumentsDigest</code> est l’empreinte SHA-256 des arguments de l’appel, sérialisés comme spécifié dans la RFC 8785 [B33]. Le membre <code>signature</code> est la signature Ed25519, par la clé de l’agent, de la même sérialisation appliquée à un objet contenant la méthode, le nom de l’outil, l’origine du serveur et tous les autres membres de <code>agentTrust</code>. L’origine du serveur tient lieu de <code>@target-uri</code>, et le nom de l’outil est ce que le serveur qualifie au titre de 5.4.</p>
+<p>Le membre <code>argumentsDigest</code> est l’empreinte SHA-256 des arguments de l’appel, sérialisés comme spécifié dans la RFC 8785 [B33] ; un appel sans arguments est condensé comme l’objet vide <code>{}</code>. Le membre <code>signature</code> est la signature Ed25519, par la clé de l’agent, de la même sérialisation appliquée à un objet unique comportant les membres <code>method</code> (la valeur <code>tools/call</code>), <code>tool</code> (le nom de l’outil), <code>audience</code> (l’origine du serveur, <i>schéma</i>://<i>hôte</i>[:<i>port</i>]) et tous les autres membres de <code>agentTrust</code>. L’origine du serveur tient lieu de <code>@target-uri</code> et doit être tirée de la configuration propre du serveur (voir 6.3). Le nom de l’outil est ce que le serveur qualifie au titre de 5.4.</p>
+<p>Les membres <code>operatorDigest</code>, <code>argumentsDigest</code> et <code>signature</code>, ainsi que chaque élément de <code>provenance</code>, sont codés en base64url sans remplissage. Les jetons sont portés sous leur sérialisation compacte, <code>intent</code> par le seul verbe, et <code>trustLevel</code>, <code>created</code> et <code>expires</code> comme des entiers. Les règles de 6.4 s’appliquent à <code>created</code>, <code>expires</code> et <code>nonce</code> ; l’exception de 6.4 pour les requêtes sûres ne s’applique pas, un appel d’outil n’étant pas réputé sûr.</p>
 <pre>{ "jsonrpc": "2.0", "id": "req-4821", "method": "tools/call",
   "params": {
     "name": "book_hotel_room",
@@ -606,7 +608,7 @@ Signature: atl=:…:</pre>
       "intent": "book", "provenance": [ "…" ], "trustLevel": 2,
       "created": 1796115600, "expires": 1796115660, "nonce": "m9xT4LpAk7Q2",
       "argumentsDigest": "…", "signature": "…" } } } }</pre>
-<p>La vérification est celle de l’Article 8, exécutée par le serveur d’outils, qui est le point qui sait ce que fait l’outil.</p>
+<p>La vérification est celle de l’Article 8, exécutée par le serveur d’outils, qui est le point qui sait ce que fait l’outil. Un serveur qui refuse un appel répond par le code d’erreur JSON-RPC <code>-32001</code> et le message <code>refused</code>, ou <code>confirmation-required</code> lorsque la décision est de suspendre ; lorsque le niveau présenté est insuffisant, le membre <code>requiredLevel</code> de <code>data</code> indique le niveau requis, en lieu et place du champ <code>Agent-Trust-Required</code>. Un serveur qui accepte renvoie le reçu de 8.3 dans <code>result._meta.agentTrustReceipt</code>, en lieu et place du champ <code>Agent-Trust-Receipt</code>.</p>
 
 <h2 class="annex" data-toc="Bibliographie"><span>Bibliographie</span></h2>
 <div class="refs">

@@ -51,7 +51,7 @@ module.exports = {
 <li>a signature made under the IETF work on signed automated traffic may be accepted as level L1 (see 7.3);</li>
 <li>the intent vocabulary gains private reading, deletion, execution and approval (see Annex B).</li>
 </ul>
-<p>Annex E lists the changes clause by clause. Annex G places ATL among related specifications and gives a provisional binding to the Model Context Protocol.</p>
+<p>Annex E lists the changes clause by clause. Annex G places ATL among related specifications and gives a binding to the Model Context Protocol.</p>
 
 <h2 class="front">Introduction</h2>
 <p>A request sent today by an AI agent is technically indistinguishable from a request sent by a person or by a malicious robot. Current defences rely on indirect signals (network address, challenge puzzles, behavioural analysis) that agents circumvent with increasing ease. Answering an AI with a stronger AI creates an arms race without end. Attacks conducted by agents (fraud, large-scale phishing, prompt injection, automated vulnerability discovery) exploit this gap.</p>
@@ -322,7 +322,7 @@ Signature: atl=:…:</pre>
 <p>Amounts are integers in the minor unit of the currency.</p>
 
 <h3><span class="num">6.6</span> Other bindings</h3>
-<p>The same information model may be bound to other application protocols, such as MCP [B20], electronic mail and message-oriented interfaces. A binding shall preserve the members of Table 2, shall sign the equivalent of the components listed in 6.3, and shall provide the freshness guarantees of 6.4. Annex G gives a provisional binding to MCP. Other bindings are outside the scope of this draft.</p>
+<p>The same information model may be bound to other application protocols, such as MCP [B20], electronic mail and message-oriented interfaces. A binding shall preserve the members of Table 2, shall sign the equivalent of the components listed in 6.3, and shall provide the freshness guarantees of 6.4. Annex G gives a binding to MCP. Other bindings are outside the scope of this draft.</p>
 
 <h2 class="pb"><span class="num">7</span> Trust levels</h2>
 <h3><span class="num">7.1</span> Definition</h3>
@@ -522,7 +522,7 @@ Signature: atl=:…:</pre>
 <li><b>Revocation list format.</b> The requirements of 5.2 are stated; a format is cited as an example but none is mandated.</li>
 <li><b>Receipts and transparency services.</b> Whether receipts should take the form specified for transparency services [B26], [B31] is open.</li>
 <li><b>Signed automated traffic.</b> The acceptance at L1 of signatures made under [B28] is described in 7.3 without a complete profile, and that work is still in progress.</li>
-<li><b>Binding to MCP.</b> The binding of Annex G is provisional and has not been implemented.</li>
+<li><b>Binding to MCP.</b> The binding of Annex G is implemented and covered by test vectors, but is informative. Whether it should become normative, and how it follows changes to MCP and to its metadata field, is open.</li>
 <li><b>Patent commitment.</b> It is not in force (see the Notice).</li>
 </ol>
 
@@ -546,7 +546,7 @@ Signature: atl=:…:</pre>
 <tr><td>9.3, 9.4</td><td>Pairwise identifiers of the principal; plain secret sharing.</td><td>Unlinkability of everything a request discloses; shares verifiable by the relying party.</td></tr>
 <tr><td>10</td><td>Twelve threats.</td><td>Eighteen threats.</td></tr>
 <tr><td>Annex B</td><td>Ten intents.</td><td>Fourteen intents.</td></tr>
-<tr><td>Annex G</td><td>—</td><td>New: related work; provisional MCP binding.</td></tr>
+<tr><td>Annex G</td><td>—</td><td>New: related work; binding to MCP, with its test vectors.</td></tr>
 </table>
 
 <h2 class="annex" data-toc="Annex F (informative) — Integration with the network stack"><span>Annex F</span><span>(informative)</span><span>Integration with the network stack</span></h2>
@@ -569,6 +569,7 @@ Signature: atl=:…:</pre>
 <li><b>in the application or the tool</b>, once the request is parsed: steps 6 to 10. Only there is it known that a request is a payment and which field holds its amount, including when every request goes to one address, as with GraphQL or MCP.</li>
 </ol>
 <p>A relying party may perform all ten steps in the application. It shall not perform steps 6 to 10 at a point that cannot classify the action (see 5.4). The relying party supplies what ATL cannot supply for it: its policy (see 7.2), its own qualification of the action, and the record of the use of mandates.</p>
+<p class="note"><b>NOTE</b> — The reference implementations published with this draft include a verifier for the edge, which performs steps 1 to 5 only, passes levels L0 and L1 to the application with the result of its verification, and gives the same results as the full verifier on those steps for every test vector.</p>
 <figure>{{FIG:path}}<figcaption>Figure F.1 — Path of a request and integration points</figcaption></figure>
 <h4>F.3 Intermediaries and transport security</h4>
 <p>Proxies, load balancers, content delivery networks and TLS termination points need no modification, on one condition: the relying party verifies the signature against its public address, taken from its own configuration (see 6.3), and not against the address at which its back end receives the request, which such intermediaries commonly change. An intermediary that alters the method, the content or the ATL fields invalidates the signature, and the request is then refused (see 7.3).</p>
@@ -576,7 +577,7 @@ Signature: atl=:…:</pre>
 <h4>F.4 Other application protocols</h4>
 <p>The same placement applies to any application protocol to which ATL is bound (see 6.6 and Annex G): the ATL function sits between the logic of the agent or of the service and the protocol that carries the message.</p>
 
-<h2 class="annex" data-toc="Annex G (informative) — Related work and provisional MCP binding"><span>Annex G</span><span>(informative)</span><span>Related work and provisional MCP binding</span></h2>
+<h2 class="annex" data-toc="Annex G (informative) — Related work and binding to MCP"><span>Annex G</span><span>(informative)</span><span>Related work and binding to MCP</span></h2>
 <h4>G.1 Related work</h4>
 <p>Several specifications address parts of the same problem. ATL is intended to compose with them. Table G.1 states the relation as understood at the date of this draft; several of these documents are work in progress and may have changed.</p>
 <div class="cap">Table G.1 — Relation to related specifications</div>
@@ -592,10 +593,11 @@ Signature: atl=:…:</pre>
 <tr><td>Management and regulation of AI systems [B13], [B15], [B16]</td><td>How an organization governs the AI systems it operates.</td><td>Context for the audit required at L4 (see Table 3). ATL records actions; it does not assess a system.</td></tr>
 <tr><td>Payment-network protocols for agents</td><td>Mandates and signatures for card payments.</td><td>ATL does not replace them for card payments. It addresses actions outside payment, and the same principles.</td></tr>
 </table>
-<h4>G.2 Provisional binding to MCP</h4>
-<p>This subclause is provisional. It has not been implemented and is given to gather comments.</p>
+<h4>G.2 Binding to MCP</h4>
+<p>This subclause is informative. It is implemented in the reference implementations and checked by the test vectors <code>mcp-vectors.json</code> and <code>jcs-vectors.json</code> published with this draft. It may change with comments and with the Model Context Protocol itself.</p>
 <p>In a tool call of the Model Context Protocol, the ATL information is carried in the field <code>_meta</code> of the parameters, under the key <code>agentTrust</code>, as a JSON object with these members: <code>atlVersion</code>, <code>agentId</code>, <code>operator</code> or <code>operatorDigest</code>, <code>principal</code>, <code>mandate</code>, <code>intent</code>, <code>provenance</code>, <code>trustLevel</code>, <code>created</code>, <code>expires</code>, <code>nonce</code>, <code>argumentsDigest</code> and <code>signature</code>.</p>
-<p>The member <code>argumentsDigest</code> is the SHA-256 digest of the arguments of the call, serialized as specified in RFC 8785 [B33]. The member <code>signature</code> is the Ed25519 signature, by the agent’s key, of the same serialization applied to an object containing the method, the name of the tool, the origin of the server and every other member of <code>agentTrust</code>. The origin of the server takes the place of <code>@target-uri</code>, and the name of the tool is what the server classifies under 5.4.</p>
+<p>The member <code>argumentsDigest</code> is the SHA-256 digest of the arguments of the call, serialized as specified in RFC 8785 [B33]; a call without arguments is digested as the empty object <code>{}</code>. The member <code>signature</code> is the Ed25519 signature, by the agent’s key, of the same serialization applied to one object with the members <code>method</code> (the value <code>tools/call</code>), <code>tool</code> (the name of the tool), <code>audience</code> (the origin of the server, <i>scheme</i>://<i>host</i>[:<i>port</i>]) and every other member of <code>agentTrust</code>. The origin of the server takes the place of <code>@target-uri</code> and shall be taken from the server’s own configuration (see 6.3). The name of the tool is what the server classifies under 5.4.</p>
+<p>The members <code>operatorDigest</code>, <code>argumentsDigest</code> and <code>signature</code>, and each element of <code>provenance</code>, are encoded in base64url without padding. Tokens are carried as their compact serialization, <code>intent</code> as the verb alone, and <code>trustLevel</code>, <code>created</code> and <code>expires</code> as integers. The rules of 6.4 apply to <code>created</code>, <code>expires</code> and <code>nonce</code>; the exception of 6.4 for safe requests does not apply, a tool call not being known to be safe.</p>
 <pre>{ "jsonrpc": "2.0", "id": "req-4821", "method": "tools/call",
   "params": {
     "name": "book_hotel_room",
@@ -606,7 +608,7 @@ Signature: atl=:…:</pre>
       "intent": "book", "provenance": [ "…" ], "trustLevel": 2,
       "created": 1796115600, "expires": 1796115660, "nonce": "m9xT4LpAk7Q2",
       "argumentsDigest": "…", "signature": "…" } } } }</pre>
-<p>The verification is that of Clause 8, performed by the tool server, which is the point that knows what the tool does.</p>
+<p>The verification is that of Clause 8, performed by the tool server, which is the point that knows what the tool does. A server that refuses a call answers with the JSON-RPC error code <code>-32001</code> and the message <code>refused</code>, or <code>confirmation-required</code> when the decision is to suspend; when the level presented is insufficient, the member <code>requiredLevel</code> of <code>data</code> states the level required, in place of the field <code>Agent-Trust-Required</code>. A server that accepts returns the receipt of 8.3 in <code>result._meta.agentTrustReceipt</code>, in place of the field <code>Agent-Trust-Receipt</code>.</p>
 
 <h2 class="annex" data-toc="Bibliography"><span>Bibliography</span></h2>
 <div class="refs">
