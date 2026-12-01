@@ -1,0 +1,20 @@
+{
+  "name": "atl-reference",
+  "version": "0.2.0",
+  "description": "Reference agent library and verifier for the Agent Trust Layer draft ATL-0001/D0.2 (levels L0 to L2). Not for production use.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "exports": {
+    "./agent": "./agent/index.js",
+    "./verifier": "./verifier/index.js",
+    "./issue": "./core/issue.js",
+    "./keys": "./core/keys.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "vectors": "node tools/make-vectors.js",
+    "demo": "node examples/hotel-demo.js"
+  }
+}

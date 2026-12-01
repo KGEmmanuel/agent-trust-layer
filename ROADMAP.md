@@ -1,0 +1,39 @@
+# Roadmap
+
+Horizons are objectives, not forecasts. Only what is listed under "Done" exists; no milestone in the table is complete.
+
+## Done
+
+- Draft 0.2 of the specification, in French and English.
+- A first reference verifier and agent library for levels L0 to L2, with 28 test vectors (milestones M3 and M4 in part: the token format is provisional, there is no public demonstration service, and no third party has reproduced the verdicts).
+
+## Version 1 scope: trust levels L1 and L2 only
+
+Version 1 is deliberately narrow. It covers what can be built with HTTP Message Signatures, the `Agent-Trust` header and a mandate token.
+
+In scope:
+
+- agent identity and operator attestation (clause 5.2);
+- the header and its signature (clause 6);
+- the mandate and the intent, with a concrete token profile (clauses 5.3 and 5.4, open issue f of Annex D);
+- the verification procedure and receipts (clause 8).
+
+Deferred to later versions:
+
+- reputation and abuse cost (clause 5.6);
+- the selective-disclosure proof suite (clause 9.2);
+- threshold lifting of anonymity, and so levels L3 and L4 (clause 9.4);
+- bindings other than HTTP (clause 6.6).
+
+## Milestones
+
+| Milestone | Content | Done when |
+|---|---|---|
+| M1 | Public repository, licences settled, patent commitment reviewed by counsel | The repository is public |
+| M2 | Mandate token profile specified | Draft 0.3 published |
+| M3 | Reference verifier (one web framework) and agent signing library | Both pass the test vectors |
+| M4 | Test vectors and a public demonstration service | A third party reproduces the verdicts |
+| M5 | Survey of related work and alignment | Published as an annex, with the differences stated |
+| M6 | First relying party enforcing L2 on a real action | The relying party says so publicly |
+| M7 | Internet-Draft for the HTTP binding | Submitted |
+| M8 | Two independent, interoperating implementations | Transfer to a neutral body begins (see GOVERNANCE.md) |
