@@ -82,6 +82,24 @@ test('revocation: a revoked agent and a revoked operator are refused', async () 
   }
 });
 
+test('identified: true only when signature and operator verified, and it survives a later refusal', async () => {
+  const s = scenario();
+  const mk = (o = {}) => createVerifier({ ...s.verifierOptions(), classify: () => book, ...o });
+  const good = s.agent.signRequest(post(), l2(s));
+  assert.equal((await mk().verify(good)).identified, true);
+  // Refused for the amount, and refused as revoked: the agent is still the one that signed.
+  const over = await mk({ classify: () => ({ intent: 'book', amount: 99999, currency: 'EUR' }) }).verify(s.agent.signRequest(post(), l2(s)));
+  assert.deepEqual([over.decision, over.identified, over.agent], ['refuse', true, s.id.agent.did]);
+  const revoked = await mk({ isRevoked: async (d) => d === s.id.agent.did }).verify(s.agent.signRequest(post(), l2(s)));
+  assert.deepEqual([revoked.reason, revoked.identified], ['revoked', true]);
+  // A forged signature names the agent but proves nothing; neither does an operator no accepted anchor attests; nor no header.
+  const forged = { ...good, headers: { ...good.headers, signature: 'atl=:' + Buffer.alloc(64).toString('base64') + ':' } };
+  const f = await mk().verify(forged);
+  assert.deepEqual([f.reason, f.identified, f.agent], ['bad-signature', false, s.id.agent.did]);
+  assert.equal((await mk({ trustAnchors: [] }).verify(s.agent.signRequest(post(), l2(s)))).identified, false);
+  assert.equal((await mk().verify({ method: 'POST', url: '/reservations', headers: {}, body })).identified, false);
+});
+
 test('two anchors can be required, and one is then not enough', async () => {
   const s = scenario();
   const one = createVerifier({ ...s.verifierOptions(), minAnchors: 2, trustAnchors: [s.id.anchorA.did, s.id.anchorB.did], classify: () => book });

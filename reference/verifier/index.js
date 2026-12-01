@@ -159,6 +159,8 @@ export function createVerifier(options) {
       if (p.type === TYPES.anchor && p.operator === att.iss && p.iss !== att.iss && anchors.has(p.iss) && isInt(p.exp) && now <= p.exp) accepted.add(p.iss);
     }
     if (accepted.size < minAnchors) refuse('untrusted-operator');
+    // From here the request is known to come from this agent, attested by an accepted operator, whatever happens next.
+    ctx.identified = true;
 
     // Step 5 — revocation (5.2)
     if (await isRevoked(agentId) || await isRevoked(att.iss)) refuse('revoked');
@@ -206,6 +208,9 @@ export function createVerifier(options) {
       }
     }
     const result = { decision: 'refuse', level: ctx.level, reason: null, required: null, intent: action.intent ?? null, agent: ctx.agent ?? null, operator: ctx.operator ?? null, limits: null, receipt: null };
+    // `agent` and `operator` are what the header CLAIMS. `identified` says the claim was verified (signature and operator
+    // attestation), and stays true when the request is refused afterwards, for example for a revoked agent or a bad mandate.
+    result.identified = ctx.identified === true;
     if (refusal) { result.level = 0; result.reason = refusal.code; result.detail = refusal.message; }
     else if (!rule || !isInt(rule.minLevel)) result.reason = 'no-policy';
     else if (ctx.level < rule.minLevel) { result.reason = 'insufficient-level'; result.required = rule.minLevel; }

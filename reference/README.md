@@ -5,7 +5,7 @@ An agent library and a relying-party verifier for draft ATL-0001/D0.2, trust lev
 **Not for production use.** It exists to test the specification and to give other implementers something to compare with. No one outside the project has reviewed it, and it has not been tested against another implementation of HTTP Message Signatures.
 
 ```
-npm test        # 44 tests, including the 28 published test vectors
+npm test        # 45 tests, including the 28 published test vectors
 npm run demo    # a hotel site and an agent, over real HTTP on this machine
 npm run vectors # regenerates ../test-vectors/vectors.json
 ```
