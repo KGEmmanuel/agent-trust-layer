@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { parseDictionary, serializeDictionary, SfError } from '../core/sf.js';
-import { identityFromSeed, resolveDidKey, base58Encode, base58Decode, sign, verify, sha256 } from '../core/keys.js';
-import { signToken, verifyToken, TokenError } from '../core/token.js';
-import { issueAnchorAttestation, TYPES } from '../core/issue.js';
-import { receiptFromResponse } from '../agent/index.js';
-import { createVerifier, middleware, POLICY_PATH } from '../verifier/index.js';
-import { scenario, NOW, ORIGIN } from '../tools/scenario.js';
+import { identityFromSeed, pairwiseIdentity, resolveDid, base58Encode, base58Decode, sign, verify, sha256, thumbprintOfRaw } from '../core/keys.js';
+import { signToken, verifyToken, decodeToken, TokenError } from '../core/token.js';
+import { issueAnchorAttestation, issueOperatorAttestation, operatorBundle, issueMandate, TYPES } from '../core/issue.js';
+import { createAgent, receiptFromResponse } from '../agent/index.js';
+import { createVerifier, middleware, POLICY_PATH, memoryMandateStore } from '../verifier/index.js';
+import { scenario, NOW, ORIGIN, DAY } from '../tools/scenario.js';
 
 const book = { intent: 'book', amount: 28000, currency: 'EUR' };
 const body = JSON.stringify({ amount: 28000 });
@@ -15,12 +15,13 @@ const l2 = (s, o = {}) => ({ level: 2, intent: { verb: 'book' }, mandate: s.mand
 const post = () => ({ method: 'POST', url: ORIGIN + '/reservations', body });
 
 test('structured fields: a dictionary survives a round trip', () => {
-  const text = serializeDictionary([['a', { value: 'x "y" \\' }], ['b', { value: Buffer.from('hi') }], ['c', { value: { token: 'book' }, params: { object: { token: 'lodging' }, n: 3 } }], ['d', { items: [{ value: '@method' }], params: { created: 5 } }]]);
+  const text = serializeDictionary([['a', { value: 'x "y" \\' }], ['b', { value: Buffer.from('hi') }], ['c', { value: { token: 'book' }, params: { object: { token: 'lodging' }, n: 3 } }], ['d', { items: [{ value: '@method' }], params: { created: 5 } }], ['e', { items: [{ value: Buffer.from([1]) }, { value: Buffer.from([2]) }] }]]);
   const d = parseDictionary(text);
   assert.equal(d.get('a').value, 'x "y" \\');
   assert.equal(d.get('b').value.toString(), 'hi');
   assert.deepEqual(d.get('c').params, { object: { token: 'lodging' }, n: 3 });
   assert.equal(d.get('d').raw, '("@method");created=5');
+  assert.deepEqual(d.get('e').items.map((i) => [...i.value]), [[1], [2]]);
 });
 
 test('structured fields: malformed input is an error, never a partial result', () => {
@@ -28,26 +29,45 @@ test('structured fields: malformed input is an error, never a partial result', (
   assert.throws(() => parseDictionary('a=1, a=2', { rejectDuplicates: true }), SfError);
 });
 
-test('did:key: an identity resolves to the key that verifies its signatures, and to no other', () => {
-  const a = identityFromSeed(Buffer.alloc(32, 7)), b = identityFromSeed(Buffer.alloc(32, 8));
-  assert.match(a.did, /^did:key:z6Mk/);
+test('keys: the JWK thumbprint matches the published example, and did:key and did:jwk resolve to the same key', () => {
+  // RFC 8037, Appendix A.3: the thumbprint of the Ed25519 public key used throughout that appendix.
+  assert.equal(thumbprintOfRaw(Buffer.from('11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo', 'base64url')), 'kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k');
+  const seed = Buffer.alloc(32, 7), a = identityFromSeed(seed), j = identityFromSeed(seed, 'jwk'), b = identityFromSeed(Buffer.alloc(32, 8));
+  assert.match(a.did, /^did:key:z6Mk/); assert.match(j.did, /^did:jwk:/);
+  assert.deepEqual([a.jkt === j.jkt, a.jkt === b.jkt, j.keyId.endsWith('#0')], [true, false, true]);
   const sig = sign(a.privateKey, 'message');
-  assert.equal(verify(resolveDidKey(a.keyId), 'message', sig), true);
-  assert.equal(verify(resolveDidKey(b.did), 'message', sig), false);
-  assert.throws(() => resolveDidKey('did:web:example.com'));
+  assert.equal(verify(resolveDid(a.keyId), 'message', sig), true);
+  assert.equal(verify(resolveDid(j.did), 'message', sig), true);
+  assert.equal(verify(resolveDid(b.did), 'message', sig), false);
+  for (const bad of ['did:web:example.com', 'did:jwk:bm90LWpzb24', 'did:jwk:' + Buffer.from(JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x: 'AA', d: 'AA' })).toString('base64url')]) assert.throws(() => resolveDid(bad), undefined, bad);
   const bytes = Buffer.from([0, 0, 1, 2, 255]);
   assert.deepEqual(base58Decode(base58Encode(bytes)), bytes);
 });
 
-test('tokens: a changed payload or a changed signer is rejected', () => {
+test('pairwise identities: one secret gives a different, stable agent identifier for each site', () => {
+  const seed = Buffer.alloc(32, 3);
+  const a1 = pairwiseIdentity(seed, 'https://a.example'), a2 = pairwiseIdentity(seed, 'https://a.example'), b = pairwiseIdentity(seed, 'https://b.example');
+  assert.equal(a1.did, a2.did);
+  assert.notEqual(a1.did, b.did);
+  assert.notEqual(pairwiseIdentity(Buffer.alloc(32, 4), 'https://a.example').did, a1.did);
+});
+
+test('tokens are typed JWTs: a changed payload, another signer, another type or another algorithm is rejected', () => {
   const a = identityFromSeed(Buffer.alloc(32, 1)), b = identityFromSeed(Buffer.alloc(32, 2));
-  const t = signToken({ type: 'x', n: 1 }, a);
-  assert.equal(verifyToken(t).n, 1);
-  const [p, s] = t.split('.');
-  const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url')), n: 2 })).toString('base64url');
-  assert.throws(() => verifyToken(`${forged}.${s}`), TokenError);
-  const other = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url')), iss: b.did })).toString('base64url');
-  assert.throws(() => verifyToken(`${other}.${s}`), TokenError);
+  const t = signToken('atl-mandate', { n: 1 }, a);
+  const { header } = decodeToken(t);
+  assert.deepEqual([header.alg, header.typ, header.kid], ['EdDSA', 'atl-mandate+jwt', a.keyId]);
+  assert.deepEqual([verifyToken(t).n, verifyToken(t).type, verifyToken(t).iss], [1, 'atl-mandate', a.did]);
+  const [h, p, s] = t.split('.');
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), dec = (x) => JSON.parse(Buffer.from(x, 'base64url'));
+  for (const forged of [
+    `${h}.${enc({ ...dec(p), n: 2 })}.${s}`, // payload changed
+    `${h}.${enc({ ...dec(p), iss: b.did })}.${s}`, // issuer swapped
+    `${enc({ ...dec(h), typ: 'atl-receipt+jwt' })}.${p}.${s}`, // type changed
+    `${enc({ ...dec(h), alg: 'none' })}.${p}.`, `${enc({ ...dec(h), alg: 'none' })}.${p}.${s}`, // algorithm "none"
+    `${enc({ ...dec(h), kid: b.keyId })}.${p}.${s}`, // key of someone else
+    `${p}.${s}`, 'x.y.z.w',
+  ]) assert.throws(() => verifyToken(forged), TokenError, forged.slice(0, 40));
 });
 
 test('an anchor cannot attest itself', () => {
@@ -73,6 +93,55 @@ test('replay: a forged request does not burn the nonce of the genuine one', asyn
   assert.equal((await verifier.verify(req)).decision, 'accept');
 });
 
+test('a single-use mandate is accepted once, however many fresh requests carry it', async () => {
+  const s = scenario();
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => book });
+  const mandate = s.mandate({ use: 'single' });
+  assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate })))).decision, 'accept');
+  for (let i = 0; i < 3; i++) {
+    const r = await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate }))); // new nonce, new signature each time
+    assert.deepEqual([r.decision, r.reason, r.level], ['refuse', 'mandate-exhausted', 0]);
+  }
+});
+
+test('a budget mandate: twenty requests of EUR 299 against a EUR 300 mandate commit EUR 299, not EUR 5,980', async () => {
+  const s = scenario();
+  let committed = 0;
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'book', amount: 29900, currency: 'EUR' }) });
+  const mandate = s.mandate({ use: 'budget' });
+  for (let i = 0; i < 20; i++) if ((await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate })))).decision === 'accept') committed += 29900;
+  assert.equal(committed, 29900);
+  // What is left of the budget can still be spent, to the cent and no further.
+  const small = createVerifier({ ...s.verifierOptions(), classify: (r) => ({ intent: 'book', amount: JSON.parse(r.body).amount, currency: 'EUR' }) });
+  const m2 = s.mandate({ use: 'budget', jti: 'budget-2' });
+  const spend = async (amount) => (await small.verify(s.agent.signRequest({ ...post(), body: JSON.stringify({ amount }) }, l2(s, { mandate: m2 })))).reason ?? 'ok';
+  assert.deepEqual([await spend(10000), await spend(15000), await spend(5001), await spend(5000), await spend(1)], ['ok', 'ok', 'mandate-exhausted', 'ok', 'mandate-exhausted']);
+});
+
+test('a refused request spends nothing, and a repeatable mandate is limited per action only', async () => {
+  const s = scenario();
+  let action = { intent: 'book', amount: 99999, currency: 'EUR' };
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => action });
+  const single = s.mandate({ use: 'single' });
+  assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate: single })))).reason, 'limit-exceeded');
+  action = book;
+  assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate: single })))).decision, 'accept', 'the refusal above did not use the mandate up');
+  for (let i = 0; i < 3; i++) assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s)))).decision, 'accept');
+});
+
+test('sub-agents cannot multiply a budget: what a derived mandate spends is spent on its parent too', async () => {
+  const s = scenario();
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }) });
+  const parent = s.mandate({ depth: 1, use: 'budget' }); // EUR 300 in all
+  const child = (n) => s.derived(parent, { use: 'budget', jti: 'child-' + n }); // each child is allowed EUR 200
+  const go = async (m) => (await verifier.verify(s.subAgent.signRequest(post(), l2(s, { mandate: m })))).reason ?? 'ok';
+  assert.deepEqual([await go(child(1)), await go(child(2)), await go(child(3))], ['ok', 'mandate-exhausted', 'mandate-exhausted'], 'EUR 180 then EUR 360 would exceed the parent');
+  const store = memoryMandateStore();
+  assert.equal(store.consume([{ jti: 'a', use: 'single', intent: 'x', amount: 0, max: null, exp: NOW + 9 }, { jti: 'b', use: 'single', intent: 'x', amount: 0, max: null, exp: NOW + 9 }], NOW), true);
+  assert.equal(store.consume([{ jti: 'c', use: 'single', intent: 'x', amount: 0, max: null, exp: NOW + 9 }, { jti: 'b', use: 'single', intent: 'x', amount: 0, max: null, exp: NOW + 9 }], NOW), false);
+  assert.equal(store.consume([{ jti: 'c', use: 'single', intent: 'x', amount: 0, max: null, exp: NOW + 9 }], NOW), true, 'all or none: the failed attempt left "c" unused');
+});
+
 test('revocation: a revoked agent and a revoked operator are refused', async () => {
   const s = scenario();
   for (const revoked of [s.id.agent.did, s.id.operator.did]) {
@@ -87,12 +156,10 @@ test('identified: true only when signature and operator verified, and it survive
   const mk = (o = {}) => createVerifier({ ...s.verifierOptions(), classify: () => book, ...o });
   const good = s.agent.signRequest(post(), l2(s));
   assert.equal((await mk().verify(good)).identified, true);
-  // Refused for the amount, and refused as revoked: the agent is still the one that signed.
   const over = await mk({ classify: () => ({ intent: 'book', amount: 99999, currency: 'EUR' }) }).verify(s.agent.signRequest(post(), l2(s)));
   assert.deepEqual([over.decision, over.identified, over.agent], ['refuse', true, s.id.agent.did]);
   const revoked = await mk({ isRevoked: async (d) => d === s.id.agent.did }).verify(s.agent.signRequest(post(), l2(s)));
   assert.deepEqual([revoked.reason, revoked.identified], ['revoked', true]);
-  // A forged signature names the agent but proves nothing; neither does an operator no accepted anchor attests; nor no header.
   const forged = { ...good, headers: { ...good.headers, signature: 'atl=:' + Buffer.alloc(64).toString('base64') + ':' } };
   const f = await mk().verify(forged);
   assert.deepEqual([f.reason, f.identified, f.agent], ['bad-signature', false, s.id.agent.did]);
@@ -106,27 +173,73 @@ test('two anchors can be required, and one is then not enough', async () => {
   assert.equal((await one.verify(s.agent.signRequest(post(), l2(s)))).reason, 'untrusted-operator');
 });
 
-test('receipt: signed by the relying party, bound to the request, and chained to the previous record', async () => {
+test('operator by digest: accepted once the relying party holds the bundle, and the header is then much smaller', async () => {
+  const s = scenario();
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'search' }) });
+  const get = (o) => s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW, ...o });
+  const byDigest = get({ operatorByDigest: true }), inline = get({});
+  assert.equal((await verifier.verify(byDigest)).reason, 'operator-unknown');
+  assert.equal((await verifier.verify(inline)).decision, 'accept');
+  assert.equal((await verifier.verify(get({ operatorByDigest: true }))).decision, 'accept', 'learned from the inline request');
+  assert.ok(byDigest.headers['agent-trust'].length < inline.headers['agent-trust'].length / 4, `${byDigest.headers['agent-trust'].length} vs ${inline.headers['agent-trust'].length}`);
+  // A relying party can also be told about an operator in advance; an expired attestation is refused even from the cache.
+  const fresh = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'search' }) });
+  fresh.learnOperator(s.bundleFor(s.id.agent.did));
+  assert.equal((await fresh.verify(get({ operatorByDigest: true }))).decision, 'accept');
+  const later = createVerifier({ ...s.verifierOptions(), now: () => NOW + 40 * DAY, classify: () => ({ intent: 'search' }) });
+  later.learnOperator(s.bundleFor(s.id.agent.did));
+  assert.equal((await later.verify(s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW + 40 * DAY, operatorByDigest: true }))).reason, 'operator-invalid');
+});
+
+test('header size: a level 2 request fits the 4096-octet budget when the operator is sent by digest', () => {
+  const s = scenario();
+  const inline = s.agent.signRequest(post(), l2(s)).headers['agent-trust'].length;
+  const compact = s.agent.signRequest(post(), l2(s, { operatorByDigest: true })).headers['agent-trust'].length;
+  assert.ok(compact <= 4096, `by digest: ${compact} octets`);
+  assert.ok(inline <= 8192, `inline: ${inline} octets`);
+  const huge = createAgent({ identity: s.id.agent, operator: 'x'.repeat(9000) });
+  assert.throws(() => huge.signRequest(post(), { level: 1, now: NOW }), /limit is 8192/);
+});
+
+test('stateless L1: a verifier that keeps no nonce accepts safe requests of at most 60 s, and nothing else', async () => {
+  const s = scenario();
+  const seen = []; const nonceStore = { add: (k, n) => { seen.push(n); return true; } };
+  const verifier = createVerifier({ ...s.verifierOptions(), statelessL1: true, nonceStore, classify: (r) => ({ intent: r.method === 'GET' ? 'search' : 'book', amount: 28000, currency: 'EUR' }) });
+  const get = (o) => s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW, ...o });
+  const req = get({ ttl: 60 });
+  assert.equal((await verifier.verify(req)).decision, 'accept');
+  assert.equal((await verifier.verify(req)).decision, 'accept', 'a replay within the window is tolerated for a safe request');
+  assert.deepEqual(seen, []);
+  assert.equal((await verifier.verify(get({ ttl: 61 }))).reason, 'stale');
+  assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s)))).decision, 'accept');
+  assert.equal(seen.length, 1, 'a level 2, state-changing request is still tracked');
+});
+
+test('receipt: signed by the relying party, bound to the request, and linked to every record it follows from', async () => {
   const s = scenario();
   const verifier = createVerifier({ ...s.verifierOptions(), classify: () => book });
   const first = await verifier.verify(s.agent.signRequest(post(), l2(s)));
   const receipt = verifyToken(first.receipt);
   assert.equal(receipt.iss, s.id.relyingParty.did);
-  assert.deepEqual([receipt.type, receipt.decision, receipt.level, receipt.time, receipt.prev], [TYPES.receipt, 'accept', 2, NOW, null]);
-  const provenance = sha256(first.receipt);
-  const second = await verifier.verify(s.agent.signRequest(post(), l2(s, { provenance })));
+  assert.deepEqual([receipt.type, receipt.decision, receipt.level, receipt.time, receipt.prev], [TYPES.receipt, 'accept', 2, NOW, []]);
+  const parents = [sha256(first.receipt), sha256('a parallel branch')];
+  const second = await verifier.verify(s.agent.signRequest(post(), l2(s, { provenance: parents })));
   const r2 = verifyToken(second.receipt);
-  assert.equal(r2.prev, provenance.toString('base64'));
+  assert.deepEqual(r2.prev, parents.map((p) => p.toString('base64')));
   assert.notEqual(r2.request, receipt.request);
 });
 
-test('receipt: a refusal at L2 is receipted too; an L1 request is not', async () => {
+test('receipt: none is signed for a refusal unless the relying party asks for it, and none for level 1', async () => {
   const s = scenario();
-  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'book', amount: 99999, currency: 'EUR' }) });
-  const refused = await verifier.verify(s.agent.signRequest(post(), l2(s)));
-  assert.equal(verifyToken(refused.receipt).decision, 'refuse');
+  const over = () => ({ intent: 'book', amount: 99999, currency: 'EUR' });
+  const quiet = await createVerifier({ ...s.verifierOptions(), classify: over }).verify(s.agent.signRequest(post(), l2(s)));
+  assert.deepEqual([quiet.decision, quiet.receipt], ['refuse', null]);
+  const loud = await createVerifier({ ...s.verifierOptions(), receiptOnRefuse: true, classify: over }).verify(s.agent.signRequest(post(), l2(s)));
+  assert.equal(verifyToken(loud.receipt).decision, 'refuse');
   const v1 = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'search' }) });
   assert.equal((await v1.verify(s.agent.signRequest({ method: 'GET', url: ORIGIN + '/s' }, { level: 1, now: NOW }))).receipt, null);
+  const confirm = await createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'contact' }) }).verify(s.agent.signRequest(post(), l2(s, { intent: { verb: 'contact' } })));
+  assert.equal(verifyToken(confirm.receipt).decision, 'confirm');
 });
 
 test('an action the policy does not list is refused at every level', async () => {
@@ -135,11 +248,26 @@ test('an action the policy does not list is refused at every level', async () =>
   assert.equal((await verifier.verify({ method: 'GET', url: '/x', headers: {} })).reason, 'no-policy');
 });
 
+test('Web Bot Auth is ignored unless the relying party opts in, and a signed ATL header takes precedence', async () => {
+  const s = scenario();
+  const { signWebBotAuth } = await import('../tools/make-vectors.js');
+  const req = signWebBotAuth(s.id.crawler, { method: 'GET', url: ORIGIN + '/search' });
+  const off = await createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'search' }) }).verify(req);
+  assert.deepEqual([off.decision, off.level, off.reason], ['refuse', 0, 'insufficient-level']);
+  const { createPublicKey } = await import('node:crypto');
+  const webBotAuth = { resolveKey: (k) => (k === s.id.crawler.jkt ? { publicKey: createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: s.id.crawler.publicRaw.toString('base64url') }, format: 'jwk' }), operator: 'https://crawler.example' } : null) };
+  const on = await createVerifier({ ...s.verifierOptions(), webBotAuth, classify: () => ({ intent: 'search' }) }).verify(req);
+  assert.deepEqual([on.decision, on.level, on.via, on.identified, on.operator], ['accept', 1, 'web-bot-auth', true, 'https://crawler.example']);
+  const expired = signWebBotAuth(s.id.crawler, { method: 'GET', url: ORIGIN + '/search' }, { now: NOW - 500 });
+  assert.equal((await createVerifier({ ...s.verifierOptions(), webBotAuth, classify: () => ({ intent: 'search' }) }).verify(expired)).reason, 'stale');
+});
+
 test('the agent library refuses to build what the specification forbids', () => {
   const s = scenario();
   assert.throws(() => s.agent.signRequest(post(), { level: 2, now: NOW }), /mandate/);
   assert.throws(() => s.agent.signRequest(post(), { level: 1, ttl: 301, now: NOW }), /ttl/);
   assert.throws(() => s.agent.signRequest({ method: 'GET', url: '/relative' }, { now: NOW }), /absolute/);
+  assert.throws(() => issueMandate(s.id.principal, { agent: s.id.agent.did, audience: [ORIGIN, 'https://b.example'], scope: [{ intent: 'book' }], nbf: 0, exp: 1 }), /exactly one relying party/);
 });
 
 test('middleware over real HTTP: accept, refuse with the required level, confirm, and the published policy', async () => {
@@ -154,11 +282,7 @@ test('middleware over real HTTP: accept, refuse with the required level, confirm
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   origin = `http://127.0.0.1:${server.address().port}`;
   const now = Math.floor(Date.now() / 1000);
-  const live = { mandate: s.mandate({ audience: [origin], nbf: now - 60, exp: now + 600 }), principal: s.proof({ audience: origin, exp: now + 600 }) };
-  // The scenario's attestations are dated around its fixed clock; with the real clock they are still within their 30 days only near that date,
-  // so this test issues its own operator bundle.
-  const { createAgent } = await import('../agent/index.js');
-  const { issueOperatorAttestation, operatorBundle } = await import('../core/issue.js');
+  const live = { mandate: s.mandate({ audience: origin, nbf: now - 60, exp: now + 600 }), principal: s.proof({ audience: origin, exp: now + 600 }) };
   const bundle = operatorBundle(issueOperatorAttestation(s.id.operator, { agent: s.id.agent.did, iat: now, exp: now + 600 }), [issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: now, exp: now + 600 })]);
   const agent = createAgent({ identity: s.id.agent, operator: bundle });
   const send = (r) => fetch(r.url, { method: r.method, headers: r.headers, body: r.body ?? undefined });
@@ -174,7 +298,7 @@ test('middleware over real HTTP: accept, refuse with the required level, confirm
     assert.deepEqual(await bare.json(), { error: 'refused' });
 
     const over = await send(agent.signRequest({ method: 'POST', url: origin + '/reservations', body: JSON.stringify({ amount: 99000, currency: 'EUR' }) }, { level: 2, intent: { verb: 'book' }, ...live }));
-    assert.deepEqual([over.status, over.headers.get('agent-trust-required')], [403, null]);
+    assert.deepEqual([over.status, over.headers.get('agent-trust-required'), over.headers.get('agent-trust-receipt')], [403, null, null]);
 
     const confirm = await send(agent.signRequest({ method: 'POST', url: origin + '/messages', body: '{}' }, { level: 2, intent: { verb: 'contact' }, ...live }));
     assert.equal(confirm.status, 202);
@@ -182,7 +306,32 @@ test('middleware over real HTTP: accept, refuse with the required level, confirm
     const read = await fetch(origin + '/rooms');
     assert.equal(read.status, 200);
     const policy = await (await fetch(origin + POLICY_PATH)).json();
-    assert.equal(policy.actions.book['min-level'], 2);
+    assert.deepEqual([policy.actions.book['min-level'], policy['atl-version']], [2, '0.3']);
     assert.deepEqual(handled, [2, 0]);
   } finally { server.close(); }
+});
+
+test('only the check itself stands in the way: right content under the wrong type, the wrong key binding, or another algorithm', async () => {
+  const s = scenario();
+  const verifier = () => createVerifier({ ...s.verifierOptions(), classify: () => book });
+  const claimsOf = (t) => { const { iss, type, ...c } = verifyToken(t); return c; };
+  // A token with every claim of a valid mandate, signed by the principal, but typed as something else.
+  const mistyped = signToken('atl-principal-proof', claimsOf(s.mandate()), s.id.principal);
+  const r1 = await verifier().verify(s.agent.signRequest(post(), l2(s, { mandate: mistyped })));
+  assert.deepEqual([r1.decision, r1.reason], ['refuse', 'mandate-invalid']);
+  // An operator attestation that names this agent correctly but is bound to another key.
+  const att = signToken(TYPES.operator, { sub: s.id.agent.did, cnf: { jkt: s.id.subAgent.jkt }, iat: NOW - 1, exp: NOW + DAY }, s.id.operator);
+  const anchor = issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: NOW - 1, exp: NOW + DAY });
+  const misbound = createAgent({ identity: s.id.agent, operator: operatorBundle(att, [anchor]) });
+  const r2 = await verifier().verify(misbound.signRequest(post(), l2(s)));
+  assert.deepEqual([r2.decision, r2.reason, r2.identified], ['refuse', 'operator-invalid', false]);
+  // A token whose Ed25519 signature is genuine over a header that announces another algorithm.
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const input = `${b64({ alg: 'HS256', typ: 'atl-mandate+jwt', kid: s.id.principal.keyId })}.${b64({ ...claimsOf(s.mandate()), iss: s.id.principal.did })}`;
+  const otherAlg = `${input}.${sign(s.id.principal.privateKey, input).toString('base64url')}`;
+  assert.throws(() => verifyToken(otherAlg), /unsupported algorithm/);
+  const r3 = await verifier().verify(s.agent.signRequest(post(), l2(s, { mandate: otherAlg })));
+  assert.deepEqual([r3.decision, r3.reason], ['refuse', 'mandate-invalid']);
+  // Control: the same three constructions, done right, are accepted.
+  assert.equal((await verifier().verify(s.agent.signRequest(post(), l2(s, { mandate: signToken(TYPES.mandate, claimsOf(s.mandate()), s.id.principal) })))).decision, 'accept');
 });
