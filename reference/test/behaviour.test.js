@@ -375,3 +375,11 @@ test('edge: steps 1 to 5 only - a valid header passes at L1 whatever the mandate
   assert.deepEqual([(await edge.verifyEdge(forged)).decision, (await edge.verifyEdge(forged)).reason], ['refuse', 'bad-signature']);
   assert.deepEqual([(await edge.verifyEdge({ method: 'GET', url: '/', headers: {} })).decision, (await edge.verifyEdge({ method: 'GET', url: '/', headers: {} })).level], ['pass', 0]);
 });
+
+test('an intent may be given as a verb or as { verb, params }, with the same header either way', () => {
+  const s = scenario();
+  const a = s.agent.signRequest(post(), { level: 1, intent: 'book', now: NOW, nonce: 'n' });
+  const b = s.agent.signRequest(post(), { level: 1, intent: { verb: 'book' }, now: NOW, nonce: 'n' });
+  assert.equal(a.headers['agent-trust'], b.headers['agent-trust']);
+  assert.match(a.headers['agent-trust'], /intent=book/);
+});

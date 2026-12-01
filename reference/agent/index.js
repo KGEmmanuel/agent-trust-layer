@@ -30,7 +30,9 @@ export function createAgent({ identity, operator }) {
    * Returns a copy of the request with the ATL headers added.
    */
   function signRequest(request, options = {}) {
-    const { level = 1, intent, mandate, principal, provenance, operatorByDigest = false, idempotencyKey } = options;
+    const { level = 1, mandate, principal, provenance, operatorByDigest = false, idempotencyKey } = options;
+    // An intent is a verb, or { verb, params }, as for tool calls.
+    const intent = typeof options.intent === 'string' ? { verb: options.intent } : options.intent;
     const now = options.now ?? Math.floor(Date.now() / 1000);
     const ttl = options.ttl ?? 60;
     if (!Number.isInteger(level) || level < 1 || level > 4) throw new Error('level must be an integer from 1 to 4');
