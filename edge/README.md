@@ -44,6 +44,8 @@ ATL_EDGE_TRUST_ANCHORS=did:key:z6Mk... ATL_EDGE_REQUIRE_L1=/api/search ./atl-edg
 
 `GET /.well-known/atl-edge` describes the instance. `docker build -f edge/Dockerfile .` from the repository root builds an image; the tests run during the build.
 
+A demonstration runs at https://edge-production-eac39758.up.railway.app, in front of a copy of the demonstration hotel site. `/search` needs level 1 there, and the site's answers include an `edge` member showing what the edge passed on. It trusts the public test keys of `reference/core/keys.js` only.
+
 ## Known gaps
 
 - **Nonces and operator attestations are remembered in memory, per instance.** Several instances behind a load balancer each keep their own; use `ATL_EDGE_STATELESS_L1` or a single instance.
