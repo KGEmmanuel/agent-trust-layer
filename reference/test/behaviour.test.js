@@ -191,6 +191,22 @@ test('operator by digest: accepted once the relying party holds the bundle, and 
   assert.equal((await later.verify(s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW + 40 * DAY, operatorByDigest: true }))).reason, 'operator-invalid');
 });
 
+test('what a verifier remembers lives in its stores: two verifiers that share them act as one, two that do not forget', async () => {
+  const s = scenario();
+  const single = s.mandate({ use: 'single', jti: 'shared-store' });
+  const req = () => s.agent.signRequest(post(), l2(s, { mandate: single, operatorByDigest: true }));
+  const shared = { mandateStore: memoryMandateStore(), operatorCache: new Map() };
+  const a = createVerifier({ ...s.verifierOptions(), ...shared, classify: () => book }), b = createVerifier({ ...s.verifierOptions(), ...shared, classify: () => book });
+  a.learnOperator(s.bundleFor(s.id.agent.did));
+  assert.equal((await a.verify(req())).decision, 'accept');
+  assert.equal((await b.verify(req())).reason, 'mandate-exhausted', 'the second verifier knows the operator and that the mandate is spent');
+  // Separate verifiers, as a server that built one per request would have: nothing is remembered.
+  const c = createVerifier({ ...s.verifierOptions(), classify: () => book });
+  assert.equal((await c.verify(req())).reason, 'operator-unknown');
+  const d = createVerifier({ ...s.verifierOptions(), classify: () => book });
+  assert.equal((await d.verify(s.agent.signRequest(post(), l2(s, { mandate: single })))).decision, 'accept', 'a fresh verifier has no record of the use');
+});
+
 test('header size: a level 2 request fits the 4096-octet budget when the operator is sent by digest', () => {
   const s = scenario();
   const inline = s.agent.signRequest(post(), l2(s)).headers['agent-trust'].length;

@@ -1,54 +1,57 @@
 module.exports = {
   meta: {
-    lang: 'fr', file: 'Couche8_Agent_Trust_Layer_Specification_D0.2_FR.pdf',
-    title: 'ATL-0001 Projet 0.2 — Couche 8 : Agent Trust Layer',
-    desig: 'ATL-0001/D0.2, décembre 2026', running: 'Couche 8 — Agent Trust Layer (ATL)',
+    lang: 'fr', file: 'Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf',
+    title: 'ATL-0001 Projet 0.3 — Couche 8 : Agent Trust Layer',
+    desig: 'ATL-0001/D0.3, décembre 2026', running: 'Couche 8 — Agent Trust Layer (ATL)',
     foot: 'Projet pour discussion. Ce document est une proposition et non une norme approuvée.', contents: 'Sommaire',
   },
   labels: {
     stack: [['8', 'Confiance des agents (ATL)', 'Qui agit, pour qui, avec quel droit, dans quel but'], ['7', 'Application', 'HTTP, MCP, API, courriel'], ['6', 'Présentation', 'Codage, chiffrement'], ['5', 'Session', 'Gestion du dialogue'], ['4', 'Transport', 'TCP, UDP, QUIC'], ['3', 'Réseau', 'IP'], ['2', 'Liaison de données', 'Ethernet, Wi-Fi'], ['1', 'Physique', 'Câbles, ondes']],
     roles: { principal: ['Mandant', 'personne ou organisation', 'qui délègue'], agent: ['Agent', 'détient la clé de l’AID,', 'signe chaque requête'], rp: ['Partie utilisatrice', 'service qui vérifie', 'et décide'], anchors: ['Ancres de confiance', 'plusieurs, indépendantes'], operator: ['Opérateur', 'déploie l’agent,', 'en répond'], log: ['Journal de transparence', 'en ajout seul,', 'empreintes uniquement'], a1: 'mandat', a2: 'requête + en-tête ATL', a3: 'décision + reçu', a4: 'attestation', a5: 'attestation', a6: 'empreinte' },
-    chain: { boxes: [['Mandat', 'signé par le mandant', 'd0 = H(mandat)'], ['Requête 1', 'signée par l’agent', 'provenance = d0'], ['Reçu 1', 'signé par la partie utilisatrice', 'd1 = H(requête 1, décision)'], ['Requête 2', 'signée par l’agent', 'provenance = d1']], log: ['Journal de transparence : empreintes salées des événements à fort enjeu, aucune donnée personnelle'] },
+    chain: { boxes: [['Mandat', 'signé par le mandant', 'd0 = H(mandat)'], ['Requête 1', 'signée par l’agent', 'provenance = (d0)'], ['Reçu 1', 'signé par la partie utilisatrice', 'd1 = H(requête 1, décision)'], ['Requête 2', 'signée par l’agent', 'provenance = (d1, …)']], log: ['Journal de transparence : empreintes salées des événements à fort enjeu, aucune donnée personnelle'] },
     path: { left: [['Logique de l’agent', 'décide de la requête à émettre'], ['Bibliothèque ATL de l’agent', 'ajoute l’en-tête, signe'], ['Client HTTP', 'couche 7']], right: [['Traitement applicatif', 'exécute l’action'], ['Vérificateur ATL', 'vérifie, décide, émet le reçu'], ['Serveur web', 'couche 7']], bottom: ['Couches 6 à 1 : TLS, TCP ou QUIC, IP, liaison, physique. Inchangées, et sans connaissance de l’ATL'], sides: ['côté agent', 'côté partie utilisatrice'] },
     seq: { actors: ['Mandant', 'Agent', 'Partie utilisatrice', 'Journal de transparence'], m: ['1  Délégation : mandat signé', '2  Requête + en-tête ATL', '4  Décision + reçu signé', '5  Empreinte ajoutée'], verify: ['3  Vérification', 'signatures, révocation,', 'mandat, intention, niveau'] },
   },
   html: `
 <section class="cover">
-  <div class="band"><div><b>ATL-0001</b><br>Projet 0.2</div><div>Décembre 2026<br>Version française</div></div>
+  <div class="band"><div><b>ATL-0001</b><br>Projet 0.3</div><div>Décembre 2026<br>Version française</div></div>
   <div class="kind">Proposition de spécification ouverte</div>
   <h1>Couche 8 — Agent Trust Layer (ATL)</h1>
   <div class="sub">Spécification de l’identité vérifiable, du mandat délégué, de l’intention déclarée et de la provenance des actions des agents d’intelligence artificielle</div>
   <div style="margin-top:9mm;font-size:11pt;line-height:1.5"><b>Guillaume Emmanuel KALDJOB</b><br>Auteur et rédacteur · Cognita GRC, Inc.</div>
   <div class="one">Chaque action d’un agent d’IA sur un réseau doit pouvoir répondre, de façon vérifiable et respectueuse de la vie privée, à quatre questions : qui agit, au nom de qui, avec quel droit, et dans quel but.</div>
   <div class="status"><b>Statut du présent document</b>Ce document est un projet soumis à discussion. Il s’agit d’une proposition et non d’une norme existante : il n’a été soumis à aucun organisme de normalisation, ni examiné ou approuvé par l’un d’eux. Les briques sur lesquelles il s’appuie existent et sont citées ; leur assemblage en une « couche 8 » est la proposition. Les observations sont sollicitées sur chaque article.</div>
-  <div class="meta"><span>Publié par Cognita GRC, Inc. · Remplace la version 0.1</span><span>Existe aussi en anglais (ATL-0001/D0.2 EN)</span></div>
+  <div class="meta"><span>Publié par Cognita GRC, Inc. · Remplace le Projet 0.2</span><span>Existe aussi en anglais (ATL-0001/D0.3 EN)</span></div>
 </section>
 
 <section class="fm">
   <div class="blk"><h4>Résumé</h4>
-  <p>La pile de protocoles Internet et le modèle de référence OSI transportent des données entre machines ; ils ne distinguent pas une personne d’un script ou d’un agent d’intelligence artificielle (IA) autonome, et n’offrent aucun moyen de vérifier qu’une action automatisée a été autorisée par une partie qui en répond. Le présent document spécifie l’Agent Trust Layer (ATL), une fonction de confiance placée au-dessus de la couche application. L’ATL joint à chaque requête d’agent un en-tête de confiance signé portant une identité d’agent, un mandat délégué, une intention déclarée et un lien vers une chaîne de provenance. Il définit cinq niveaux de confiance (L0 à L4), une procédure de vérification, des exigences de protection de la vie privée et de sécurité, ainsi que des classes de conformité pour les agents, les opérateurs, les parties utilisatrices, les ancres de confiance et les journaux de transparence. L’ATL est conçu pour être ouvert, libre de redevance, dépourvu de racine d’autorité unique, rétrocompatible, déployable progressivement et protecteur de la vie privée par défaut.</p></div>
+  <p>La pile de protocoles Internet et le modèle de référence OSI transportent des données entre machines ; ils ne distinguent pas une personne d’un script ou d’un agent d’intelligence artificielle (IA) autonome, et n’offrent aucun moyen de vérifier qu’une action automatisée a été autorisée par une partie qui en répond. Le présent document spécifie l’Agent Trust Layer (ATL), une fonction de confiance placée au-dessus de la couche application. L’ATL joint à chaque requête d’agent un en-tête de confiance signé portant une identité d’agent, un mandat délégué, une intention déclarée et des liens vers un graphe de provenance. Un mandat est lié à la clé de l’agent et à une seule partie utilisatrice, et indique combien de fois, ou jusqu’à quel total, il peut être utilisé. Le document définit cinq niveaux de confiance (L0 à L4), le format des jetons, une procédure de vérification qui n’ouvre aucune connexion réseau, des exigences de protection de la vie privée et de sécurité, ainsi que des classes de conformité pour les agents, les opérateurs, les parties utilisatrices, les ancres de confiance et les journaux de transparence. L’ATL est conçu pour être ouvert, libre de redevance, dépourvu de racine d’autorité unique, rétrocompatible, déployable progressivement et protecteur de la vie privée par défaut, et pour se composer avec les travaux existants sur le trafic automatisé signé plutôt que les remplacer.</p></div>
   <div class="blk kw"><h4>Mots-clés</h4>
-  <p>agent d’IA ; autorité déléguée ; chaîne de provenance ; couche 8 ; déclaration d’intention ; divulgation sélective ; identité d’agent ; journal de transparence ; mandat ; niveau de confiance ; responsabilité ; vie privée</p></div>
+  <p>agent d’IA ; autorité déléguée ; déclaration d’intention ; divulgation sélective ; double dépense ; graphe de provenance ; identité d’agent ; jeton web JSON ; journal de transparence ; liaison à la clé ; mandat ; niveau de confiance ; responsabilité ; vie privée</p></div>
   <div class="notice"><h4>Avertissement</h4>
-  <p>Ce projet est publié pour discussion. Il peut être modifié en profondeur ou retiré. Une déclaration de conformité à un projet n’a de sens que si elle cite sa désignation exacte (ATL-0001/D0.2).</p>
-  <p>Le texte et les figures de la présente spécification sont placés sous licence Creative Commons Attribution 4.0 International (CC BY 4.0). La spécification est destinée à pouvoir être mise en œuvre sans licence de brevet ni redevance (voir 4.4, principe P1) ; l’engagement relatif aux brevets qui donnera effet à cette intention est en préparation et n’est pas encore en vigueur.</p>
-  <p style="margin:0">Les énoncés relatifs aux capacités des spécifications tierces citées sont informatifs. En cas de divergence, la spécification citée prévaut. En cas de divergence entre les versions française et anglaise du présent projet, il convient de le signaler ; aucune des deux ne prévaut à ce stade.</p></div>
+  <p>Ce projet est publié pour discussion. Il peut être modifié en profondeur ou retiré. Une déclaration de conformité à un projet n’a de sens que si elle cite sa désignation exacte (ATL-0001/D0.3). Le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2.</p>
+  <p>Le texte et les figures de la présente spécification sont placés sous licence Creative Commons Attribution 4.0 International (CC BY 4.0). La spécification est destinée à pouvoir être mise en œuvre sans licence de brevet ni redevance (voir 4.4, principe P1). <b>L’engagement relatif aux brevets qui donnera effet à cette intention n’est pas encore en vigueur.</b> Le dépositaire entend le prendre sous l’accord « Open Web Foundation Final Specification Agreement » (OWFa 1.0) ; cet accord n’a pas été signé à la date du présent projet, et rien dans le présent document ne constitue une concession de brevet.</p>
+  <p style="margin:0">Les énoncés relatifs aux capacités des spécifications tierces citées sont informatifs. En cas de divergence, la spécification citée prévaut. Les « Internet-Drafts » sont cités comme travaux en cours. En cas de divergence entre les versions française et anglaise du présent projet, il convient de le signaler ; aucune des deux ne prévaut à ce stade.</p></div>
 </section>
 
 {{TOC}}
 
 <h2 class="front">Avant-propos</h2>
-<p>La version 0.1 du présent document exposait l’Agent Trust Layer sous la forme d’un concept. La présente version 0.2 le reformule dans la forme d’usage pour les normes techniques, afin qu’il puisse être examiné, mis en œuvre à titre expérimental et critiqué article par article. La rédaction suit la structure et les formes verbales des Directives ISO/IEC, Partie 2, ainsi que les conventions de présentation du manuel de style de l’IEEE SA [B23], sans prétendre au statut d’un document de l’une ou l’autre de ces organisations.</p>
-<p>Les principales modifications par rapport à la version 0.1 sont les suivantes :</p>
+<p>Le Projet 0.2 a reformulé l’Agent Trust Layer dans la forme d’usage pour les normes techniques. Il a ensuite été examiné article par article, au regard de ses propres exigences et des travaux en cours ailleurs. Cet examen a relevé des contradictions et des lacunes, que le présent Projet 0.3 corrige. La rédaction suit la structure et les formes verbales des Directives ISO/IEC, Partie 2, ainsi que les conventions de présentation du manuel de style de l’IEEE SA [B23], sans prétendre au statut d’un document de l’une ou l’autre de ces organisations.</p>
+<p>Les principales modifications par rapport au Projet 0.2 sont les suivantes :</p>
 <ul>
-<li>séparation des dispositions normatives (Articles 5 à 11) et des éléments informatifs (Introduction, Article 12, annexes) ;</li>
-<li>ajout d’un domaine d’application, de références normatives, de termes et définitions, et de classes de conformité ;</li>
-<li>liaison concrète de l’en-tête aux champs structurés HTTP et aux signatures de messages HTTP, avec un exemple ;</li>
-<li>procédure de vérification pas à pas, modèle de décision et reçus signés ;</li>
-<li>correction du tableau des niveaux de confiance et du tableau de l’en-tête, dont les colonnes étaient décalées dans la version 0.1 ;</li>
-<li>énoncé plus prudent de ce qu’une intention déclarée peut et ne peut pas empêcher (voir 5.4 et 10.2).</li>
+<li><b>un mandat ne peut plus être dépensé deux fois</b> : il porte un identifiant et un mode d’usage (une fois, jusqu’à un total, ou de façon répétée), et la partie utilisatrice enregistre sa consommation (voir 5.3 et 8.1) ;</li>
+<li><b>un mandat est lié à une clé et à une seule partie utilisatrice</b> : il désigne l’empreinte de la clé de l’agent, et exactement une partie utilisatrice, de sorte que les mêmes octets signés ne sont jamais montrés à deux sites (voir 5.3 et 9.3) ;</li>
+<li><b>le format des jetons est fixé</b> : mandats, attestations, preuves et reçus sont des jetons web JSON portant un type explicite (voir 5.7), ce qui clôt la question laissée ouverte par le Projet 0.2 ;</li>
+<li><b>la vérification n’ouvre aucune connexion réseau</b> : les identifiants d’agent sont auto-certifiants, les attestations d’opérateur voyagent dans la requête ou sont désignées par leur empreinte, et la révocation se lit dans une liste mise en cache (voir 5.2 et 8.1) ;</li>
+<li><b>un agent qui travaille pour une seule personne utilise un identifiant différent pour chaque site</b> (voir 5.2 et 9.3) ;</li>
+<li>l’en-tête a un budget de taille, et l’adresse que vérifie une partie utilisatrice est son adresse publique, quels que soient les intermédiaires placés devant elle (voir 6.1 et 6.3) ;</li>
+<li>une requête peut découler de plusieurs enregistrements antérieurs, et les refus ne donnent plus lieu, par défaut, à un reçu signé (voir 5.5 et 8.3) ;</li>
+<li>une signature produite selon les travaux de l’IETF sur le trafic automatisé signé peut être acceptée au niveau L1 (voir 7.3) ;</li>
+<li>le vocabulaire des intentions s’enrichit de la lecture privée, de la suppression, de l’exécution et de l’approbation (voir Annexe B).</li>
 </ul>
-<p>L’Annexe E donne la correspondance détaillée entre les deux versions.</p>
+<p>L’Annexe E énumère les modifications article par article. L’Annexe G situe l’ATL parmi les spécifications voisines et donne une liaison provisoire au Model Context Protocol.</p>
 
 <h2 class="front">Introduction</h2>
 <p>Une requête envoyée aujourd’hui par un agent d’IA est techniquement indiscernable d’une requête envoyée par une personne ou par un robot malveillant. Les défenses actuelles reposent sur des signaux indirects (adresse réseau, tests de type CAPTCHA, analyse du comportement) que les agents contournent de mieux en mieux. Répondre à une IA par une IA plus forte crée une course aux armements sans fin. Les attaques menées par des agents (fraude, hameçonnage à grande échelle, injection de requêtes, recherche automatisée de failles) exploitent ce vide.</p>
@@ -66,7 +69,7 @@ module.exports = {
 <h3><span class="num">1.1</span> Objet</h3>
 <p>Le présent document spécifie une fonction de confiance, l’Agent Trust Layer (ATL), applicable aux requêtes émises par des agents d’IA à destination de services en réseau. Il spécifie :</p>
 <ol class="alpha">
-<li>le modèle d’information des cinq composants de l’ATL : identité d’agent, mandat délégué, déclaration d’intention, chaîne de provenance, réputation et coût d’abus ;</li>
+<li>le modèle d’information des cinq composants de l’ATL : identité d’agent, mandat délégué, déclaration d’intention, graphe de provenance, réputation et coût d’abus ;</li>
 <li>l’en-tête ATL et sa liaison à HTTP ;</li>
 <li>cinq niveaux de confiance et les preuves exigées pour chacun ;</li>
 <li>la procédure de vérification appliquée par une partie utilisatrice, et le reçu qu’elle renvoie ;</li>
@@ -83,14 +86,18 @@ module.exports = {
 <h2><span class="num">2</span> Références normatives</h2>
 <p>Les documents suivants sont cités dans le texte de sorte qu’ils constituent, pour tout ou partie de leur contenu, des exigences du présent document. Pour les références datées, seule l’édition citée s’applique.</p>
 <div class="refs">
+<p>IETF RFC 7515, <i>JSON Web Signature (JWS)</i>, mai 2015.</p>
+<p>IETF RFC 7519, <i>JSON Web Token (JWT)</i>, mai 2015.</p>
+<p>IETF RFC 7638, <i>JSON Web Key (JWK) Thumbprint</i>, septembre 2015.</p>
+<p>IETF RFC 7800, <i>Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs)</i>, avril 2016.</p>
 <p>IETF RFC 8032, <i>Edwards-Curve Digital Signature Algorithm (EdDSA)</i>, janvier 2017.</p>
+<p>IETF RFC 8037, <i>CFRG Elliptic Curve Diffie-Hellman (ECDH) and Signatures in JSON Object Signing and Encryption (JOSE)</i>, janvier 2017.</p>
 <p>IETF RFC 9110, <i>HTTP Semantics</i>, juin 2022.</p>
 <p>IETF RFC 9421, <i>HTTP Message Signatures</i>, février 2024.</p>
 <p>IETF RFC 9530, <i>Digest Fields</i>, février 2024.</p>
 <p>IETF RFC 9651, <i>Structured Field Values for HTTP</i>, septembre 2024.</p>
 <p>NIST FIPS 180-4, <i>Secure Hash Standard (SHS)</i>, août 2015.</p>
 <p>Recommandation du W3C, <i>Decentralized Identifiers (DIDs) v1.0</i>, 19 juillet 2022.</p>
-<p>Recommandation du W3C, <i>Verifiable Credentials Data Model v2.0</i>, 15 mai 2025.</p>
 </div>
 
 <h2><span class="num">3</span> Termes, définitions et abréviations</h2>
@@ -100,7 +107,7 @@ module.exports = {
 <div class="term"><div class="tn">3.1.2</div><div class="tt">agent <span style="font-weight:normal">(agent)</span></div><p>système logiciel, piloté par un ou plusieurs modèles d’IA, qui émet des requêtes vers des services en réseau avec un degré d’autonomie, pour le compte d’un mandant (3.1.9)</p></div>
 <div class="term"><div class="tn">3.1.3</div><div class="tt">ancre de confiance <span style="font-weight:normal">(trust anchor)</span></div><p>entité indépendante dont une partie utilisatrice (3.1.13) choisit d’accepter les attestations (3.1.4) relatives aux opérateurs</p></div>
 <div class="term"><div class="tn">3.1.4</div><div class="tt">attestation <span style="font-weight:normal">(attestation)</span></div><p>justificatif vérifiable par lequel un émetteur affirme une propriété d’un sujet</p></div>
-<div class="term"><div class="tn">3.1.5</div><div class="tt">chaîne de provenance <span style="font-weight:normal">(provenance chain)</span></div><p>suite d’enregistrements signés dont chacun contient l’empreinte du précédent, du mandat (3.1.8) à l’action finale</p></div>
+<div class="term"><div class="tn">3.1.5</div><div class="tt">graphe de provenance <span style="font-weight:normal">(provenance chain)</span></div><p>ensemble d’enregistrements signés dont chacun contient les empreintes de ceux dont il découle, du mandat (3.1.8) à l’action finale</p></div>
 <div class="term"><div class="tn">3.1.6</div><div class="tt">document d’identité d’agent <span style="font-weight:normal">(agent identity document)</span></div><p>document signé qui lie un identifiant décentralisé et une clé publique au type, à la famille de modèle, à la version et à l’opérateur (3.1.12) d’un agent (3.1.2)</p></div>
 <div class="term"><div class="tn">3.1.7</div><div class="tt">intention <span style="font-weight:normal">(intent)</span></div><p>déclaration structurée, tirée d’un vocabulaire enregistré, de ce qu’une requête vise à accomplir</p></div>
 <div class="term"><div class="tn">3.1.8</div><div class="tt">mandat <span style="font-weight:normal">(mandate)</span></div><p>délégation signée par laquelle un mandant (3.1.9) autorise un agent (3.1.2) à agir dans des limites déclarées de portée, de montant, de durée et de destinataires</p></div>
@@ -120,6 +127,8 @@ module.exports = {
 <tr><td>DID</td><td>identifiant décentralisé (<i>decentralized identifier</i>)</td></tr>
 <tr><td>HTTP</td><td>protocole de transfert hypertexte (<i>Hypertext Transfer Protocol</i>)</td></tr>
 <tr><td>IA</td><td>intelligence artificielle</td></tr>
+<tr><td>JWK</td><td>clé web JSON (<i>JSON Web Key</i>)</td></tr>
+<tr><td>JWT</td><td>jeton web JSON (<i>JSON Web Token</i>)</td></tr>
 <tr><td>MCP</td><td>Model Context Protocol</td></tr>
 <tr><td>OSI</td><td>interconnexion des systèmes ouverts (<i>Open Systems Interconnection</i>)</td></tr>
 <tr><td>VC</td><td>justificatif vérifiable (<i>verifiable credential</i>)</td></tr>
@@ -154,53 +163,73 @@ module.exports = {
 
 <h2><span class="num">5</span> Architecture</h2>
 <h3><span class="num">5.1</span> Généralités</h3>
-<p>L’ATL comprend cinq composants : le document d’identité d’agent (5.2), le mandat délégué (5.3), la déclaration d’intention (5.4), la chaîne de provenance (5.5), et la réputation et le coût d’abus (5.6). Les quatre premiers sont transportés ou référencés par l’en-tête ATL (Article 6). Le cinquième est facultatif.</p>
+<p>L’ATL comprend cinq composants : le document d’identité d’agent (5.2), le mandat délégué (5.3), la déclaration d’intention (5.4), le graphe de provenance (5.5), et la réputation et le coût d’abus (5.6). Les quatre premiers sont transportés ou référencés par l’en-tête ATL (Article 6). Le cinquième est facultatif. La forme des jetons qu’ils emploient est spécifiée en 5.7.</p>
 
 <h3><span class="num">5.2</span> Document d’identité d’agent (AID)</h3>
 <p>Chaque agent doit disposer d’un AID. L’AID doit contenir :</p>
 <ol class="alpha">
-<li>un identifiant conforme aux DID v1.0 du W3C, stable pendant toute la durée du déploiement de l’agent ;</li>
-<li>au moins une clé publique de vérification ;</li>
+<li>un identifiant conforme aux DID v1.0 du W3C, d’une méthode qui porte la clé de vérification dans l’identifiant lui-même (<code>did:key</code> ou <code>did:jwk</code>) ;</li>
+<li>la clé publique de vérification, une clé Ed25519 ;</li>
 <li>le type d’agent, la famille de modèle et la version ;</li>
 <li>l’identifiant de l’opérateur.</li>
 </ol>
-<p>L’opérateur doit émettre une attestation, conforme au modèle de données des justificatifs vérifiables v2.0 du W3C, qui lie l’AID à lui-même. Le fournisseur du modèle peut émettre une attestation supplémentaire. L’attestation de l’opérateur doit elle-même être vérifiable jusqu’à une ancre de confiance au moins.</p>
-<p>L’opérateur doit publier, dans un registre accessible au public, l’état de révocation de chaque AID qu’il a attesté, et doit publier une révocation sans retard indu dès qu’il a connaissance d’une compromission de clé ou d’un abus. Une partie utilisatrice doit pouvoir obtenir l’état de révocation sans s’identifier.</p>
+<p>Une partie utilisatrice ne doit pas, pour vérifier une requête, ouvrir une connexion vers une adresse tirée de cette requête. Un identifiant d’une autre méthode ne peut être employé que si la partie utilisatrice en a enregistré les clés au préalable.</p>
+<p class="note"><b>NOTE 1</b> — Résoudre un identifiant choisi par l’appelant permettrait à celui-ci de diriger les connexions du vérificateur vers l’adresse de son choix, y compris une adresse interne, et de le ralentir à volonté.</p>
+<p>Un agent qui agit pour une seule personne physique doit utiliser un identifiant et une clé différents pour chaque partie utilisatrice, de sorte que l’identifiant ne permette pas de suivre cette personne d’une partie utilisatrice à l’autre (voir 9.3). Un agent qui sert de nombreux mandants sous un même identifiant peut conserver cet identifiant.</p>
+<p>L’opérateur doit émettre une attestation, sous la forme d’un jeton (voir 5.7), qui lie à lui-même l’identifiant de l’agent et l’empreinte de sa clé. Le fournisseur du modèle peut émettre une attestation supplémentaire. L’attestation de l’opérateur doit elle-même être vérifiable jusqu’à une ancre de confiance au moins, par une attestation de même forme émise par cette ancre au sujet de l’opérateur. Les mêmes énoncés peuvent en outre être émis sous forme de justificatifs vérifiables [B24].</p>
+<p>L’opérateur doit publier l’état de révocation des agents qu’il a attestés sous la forme d’une liste qui peut être récupérée entière et mise en cache, avec une durée de validité déclarée d’au moins 300 s et d’au plus 86 400 s, et doit publier une révocation sans retard indu dès qu’il a connaissance d’une compromission de clé ou d’un abus. Une partie utilisatrice doit pouvoir obtenir la liste sans s’identifier et sans révéler quel agent elle contrôle.</p>
+<p>Une partie utilisatrice doit répondre à un contrôle de révocation à partir d’une liste qu’elle détient déjà. Lorsque sa copie est plus ancienne que sa durée de validité déclarée et ne peut pas être rafraîchie, la partie utilisatrice doit refuser les requêtes à partir de L2, et peut accepter les requêtes en L1.</p>
+<p class="note"><b>NOTE 2</b> — La liste d’état en chaîne de bits [B27] est un format qui satisfait à ces exigences. Contrôler chaque agent un par un auprès d’un service distant au moment de la requête n’y satisfait pas : chaque requête dépend alors de ce service, qui apprend en outre quel agent se trouve où.</p>
 <p>Il convient que la clé privée correspondant à un AID soit conservée dans un magasin de clés protégé par du matériel, et que sa durée de validité soit limitée.</p>
-<p class="note"><b>NOTE</b> — Les modèles à poids ouverts exécutés localement rendent difficile l’attestation du modèle lui-même. Pour cette raison, les niveaux de confiance de l’Article 7 reposent sur l’opérateur et sur le mandant, jamais sur la seule attestation du modèle.</p>
+<p class="note"><b>NOTE 3</b> — Les modèles à poids ouverts exécutés localement rendent difficile l’attestation du modèle lui-même. Pour cette raison, les niveaux de confiance de l’Article 7 reposent sur l’opérateur et sur le mandant, jamais sur la seule attestation du modèle.</p>
 
 <h3><span class="num">5.3</span> Mandat délégué</h3>
-<p>Un mandat est une procuration numérique signée par le mandant, ou par un appareil ou un service agissant sous le contrôle exclusif du mandant. Un mandat doit indiquer :</p>
+<p>Un mandat est une procuration numérique signée par le mandant, ou par un appareil ou un service agissant sous le contrôle exclusif du mandant. C’est un jeton (voir 5.7). Un mandat doit indiquer :</p>
 <ol class="alpha">
-<li>l’AID de l’agent auquel il est accordé ;</li>
+<li>l’identifiant de l’agent auquel il est accordé (<code>sub</code>), et l’empreinte, calculée comme spécifié dans la RFC 7638, de la clé avec laquelle cet agent doit signer (<code>cnf.jkt</code>, voir RFC 7800) ;</li>
 <li>la portée, sous la forme d’une liste d’intentions permises (voir 5.4) ;</li>
 <li>les limites applicables à chaque intention, y compris, le cas échéant, un montant maximal et sa monnaie ;</li>
-<li>les destinataires, sous la forme de la liste des parties utilisatrices, ou des classes de parties utilisatrices, auprès desquelles il peut être utilisé ;</li>
-<li>une période de validité comportant un début et une fin ;</li>
+<li>le destinataire (<code>aud</code>) : exactement une partie utilisatrice, désignée par son origine ;</li>
+<li>une période de validité comportant un début (<code>nbf</code>) et une fin (<code>exp</code>) ;</li>
+<li>un identifiant unique (<code>jti</code>) ;</li>
+<li>son mode d’usage (<code>use</code>) : <code>single</code>, <code>budget</code> ou <code>repeat</code> ;</li>
 <li>la profondeur maximale de sous-délégation. En l’absence de ce terme, la profondeur est nulle.</li>
 </ol>
-<p>Le principe du moindre privilège [B17] s’applique : tout ce qu’un mandat n’autorise pas est interdit. Une partie utilisatrice doit refuser une action qui sort de l’un quelconque des termes du mandat présenté.</p>
-<p>Un agent ne peut émettre un mandat dérivé au profit d’un sous-agent que si la profondeur de sous-délégation restante est supérieure à zéro. Chaque terme d’un mandat dérivé doit être égal au terme correspondant de son parent ou plus étroit que lui, et sa profondeur doit être strictement inférieure. Une partie utilisatrice doit vérifier la chaîne de dérivation complète, jusqu’au mandat signé par le mandant.</p>
-<p class="note"><b>EXEMPLE</b> — « Peut réserver un vol jusqu’à 800 USD auprès de ces trois compagnies ; valable 48 heures. »</p>
-<p class="note"><b>NOTE</b> — Le modèle est celui des jetons d’accès OAuth 2.0 à portée restreinte [B2], de l’échange de jetons [B3], des demandes d’autorisation enrichies [B4] et des justificatifs au porteur atténuables [B19]. Le profil concret du jeton est une question ouverte (voir Annexe D).</p>
+<p>Le principe du moindre privilège [B17] s’applique : tout ce qu’un mandat n’autorise pas est interdit. Une partie utilisatrice doit refuser une action qui sort de l’un quelconque des termes du mandat présenté, et doit refuser un mandat dont le <code>cnf.jkt</code> n’est pas l’empreinte de la clé qui a signé la requête.</p>
+<p>Un mandant qui autorise plusieurs parties utilisatrices doit émettre un mandat pour chacune. Un mandat ne doit pas désigner plus d’une partie utilisatrice.</p>
+<p class="note"><b>NOTE 1</b> — Un mandat montré à plusieurs parties utilisatrices leur montrerait la même signature, à laquelle elles pourraient reconnaître le même mandant (voir 9.3). Le Projet 0.2 le permettait.</p>
+<p>La partie utilisatrice doit enregistrer l’usage de chaque mandat sous son identifiant jusqu’à l’expiration du mandat, et doit refuser une requête que le mandat ne couvre plus :</p>
+<ol class="alpha">
+<li><code>single</code> : le mandat couvre une seule action acceptée en tout ;</li>
+<li><code>budget</code> : pour chaque intention assortie d’un montant maximal, la somme des montants des actions acceptées ne doit pas dépasser ce maximum ;</li>
+<li><code>repeat</code> : le mandat couvre un nombre quelconque d’actions, chacune dans ses limites.</li>
+</ol>
+<p>L’enregistrement et l’acceptation doivent former une seule opération atomique, de sorte que deux requêtes reçues au même instant ne puissent pas être acceptées toutes deux sur le dernier usage. Une requête refusée ne doit rien consommer.</p>
+<p class="note"><b>NOTE 2</b> — Sans cela, un agent détourné par ce qu’il lit pourrait envoyer vingt requêtes de 299 EUR au titre d’un mandat limité à 300 EUR, chacune fraîchement signée et chacune dans la limite. Le contrôle de chaque requête prise isolément ne l’empêche pas ; seule la partie utilisatrice, qui les voit toutes, le peut.</p>
+<p>Il convient qu’un mandant choisisse <code>single</code> ou <code>budget</code>, sauf si la répétition est l’objet même du mandat, et qu’il fixe une période de validité qui n’excède pas ce que la tâche exige.</p>
+<p>Un agent ne peut émettre un mandat dérivé au profit d’un sous-agent que si la profondeur de sous-délégation restante est supérieure à zéro. Un mandat dérivé doit être signé avec la clé à laquelle son parent est lié, doit porter son parent, et doit désigner la même partie utilisatrice. Chaque terme d’un mandat dérivé doit être égal au terme correspondant de son parent ou plus étroit que lui, mode d’usage compris (<code>single</code> est plus étroit que <code>budget</code>, lui-même plus étroit que <code>repeat</code>), et sa profondeur doit être strictement inférieure. Une partie utilisatrice doit vérifier la chaîne de dérivation complète, jusqu’au mandat signé par le mandant, et doit imputer la consommation d’une action acceptée à chacun des mandats de la chaîne.</p>
+<p class="note"><b>EXEMPLE</b> — « Peut réserver un vol jusqu’à 800 USD auprès de cette compagnie ; valable 48 heures. » Trois compagnies demandent trois mandats.</p>
+<p class="note"><b>NOTE 3</b> — Le modèle est celui des jetons d’accès OAuth 2.0 à portée restreinte [B2], de l’échange de jetons [B3], des demandes d’autorisation enrichies [B4], de la preuve de possession [B5] et des justificatifs au porteur atténuables [B19]. Un profil de délégation atténuée pour les agents est en cours de rédaction à l’IETF [B30].</p>
 
 <h3><span class="num">5.4</span> Déclaration d’intention</h3>
-<p>Chaque requête portant sur une action sensible doit porter une intention. Une intention se compose d’un verbe tiré du registre des intentions ATL (voir Annexe B) et de paramètres facultatifs qui en précisent l’objet.</p>
+<p>Chaque requête portant sur une action sensible doit porter une intention. Une intention se compose d’un verbe et de paramètres facultatifs qui en précisent l’objet. Le verbe est soit tiré du registre des intentions ATL (voir Annexe B), soit l’identifiant d’une opération de la partie utilisatrice comportant au moins un point, tel qu’un nom de domaine inversé suivi du nom de l’opération.</p>
 <p>La partie utilisatrice doit vérifier la triple cohérence suivante et doit refuser la requête si l’une des conditions n’est pas remplie :</p>
 <ol class="alpha">
 <li>l’intention déclarée entre dans la portée du mandat ;</li>
 <li>l’action réellement demandée, telle que la partie utilisatrice la qualifie elle-même, correspond à l’intention déclarée ;</li>
-<li>les paramètres de l’action respectent les limites du mandat.</li>
+<li>les paramètres de l’action, tirés de la requête telle que l’application l’analyse, respectent les limites du mandat.</li>
 </ol>
+<p>Les conditions b) et c) supposent de savoir ce que fait la requête. Elles se vérifient là où ce savoir existe, c’est-à-dire dans l’application ou l’outil qui traite la requête (voir Annexe F).</p>
 <p class="note"><b>EXEMPLE</b> — Une requête déclarant l’intention <code>read</code> dont l’effet serait un virement est refusée automatiquement.</p>
 <p class="note"><b>NOTE</b> — L’intention est signée par l’agent ; le mandat est signé par le mandant. Un agent détourné par injection de requêtes peut donc encore signer une intention mensongère, mais il ne peut pas sortir du mandat : la limite qui tient est celle que le mandant a signée. La déclaration d’intention réduit ce qu’un agent détourné peut obtenir et rend l’écart détectable ; elle ne rend pas le détournement impossible (voir 10.2).</p>
 
-<h3><span class="num">5.5</span> Chaîne de provenance</h3>
-<p>Chaque enregistrement produit dans le cadre de l’ATL (mandat, requête, reçu) doit être signé par la partie qui le produit. Il convient que chaque requête porte l’empreinte de l’enregistrement précédent de la même chaîne, de sorte que la suite allant du mandat à l’action finale puisse être reconstituée (voir Figure 3). Les empreintes doivent être calculées avec SHA-256, tel que spécifié dans la FIPS 180-4.</p>
-<figure>{{FIG:chain}}<figcaption>Figure 3 — Chaîne de provenance et journal de transparence</figcaption></figure>
-<p>Pour les actions de niveau de confiance L3 ou L4, la partie utilisatrice doit soumettre l’empreinte du reçu à un journal de transparence au moins. Un journal de transparence doit être en ajout seul, doit être consultable publiquement par les auditeurs, et doit fournir des preuves d’inclusion et de cohérence.</p>
+<h3><span class="num">5.5</span> Graphe de provenance</h3>
+<p>Chaque enregistrement produit dans le cadre de l’ATL (mandat, requête, reçu) doit être signé par la partie qui le produit. Il convient que chaque requête porte les empreintes des enregistrements dont elle découle, de sorte que le cheminement du mandat à l’action finale puisse être reconstitué (voir Figure 3). Une requête peut découler de plusieurs enregistrements, comme lorsqu’un agent combine les résultats d’actions menées en parallèle ; les enregistrements forment alors un graphe orienté acyclique et non une chaîne unique. Les empreintes doivent être calculées avec SHA-256, tel que spécifié dans la FIPS 180-4.</p>
+<figure>{{FIG:chain}}<figcaption>Figure 3 — Provenance et journal de transparence (une seule branche représentée)</figcaption></figure>
+<p>Pour les actions de niveau de confiance L3 ou L4, la partie utilisatrice doit soumettre l’empreinte du reçu à un journal de transparence au moins. Un journal de transparence doit être en ajout seul, doit être consultable publiquement par les auditeurs, et doit fournir des preuves d’inclusion et de cohérence. La partie utilisatrice peut répondre à la requête avant que le journal n’ait confirmé l’inclusion.</p>
 <p>Un journal de transparence ne doit contenir que des empreintes. Il ne doit contenir aucune donnée à caractère personnel. Les empreintes d’enregistrements contenant des données à caractère personnel ou des valeurs de faible entropie doivent être salées au moyen d’une valeur secrète d’au moins 128 bits détenue par les parties à la transaction, de sorte que le journal ne puisse pas servir à éprouver des hypothèses sur son contenu.</p>
-<p>La chaîne de provenance permet de remonter à la partie responsable sur le fondement d’une demande légale et dans les conditions de l’Article 9.</p>
+<p class="note"><b>NOTE</b> — Une architecture pour de tels journaux, avec reçus d’enregistrement, est spécifiée dans [B26], et un profil pour les enregistrements d’actions d’agents est en cours de rédaction [B31]. L’alignement des reçus ATL sur ces travaux est une question ouverte (voir Annexe D).</p>
+<p>Le graphe de provenance permet de remonter à la partie responsable sur le fondement d’une demande légale et dans les conditions de l’Article 9.</p>
 
 <h3><span class="num">5.6</span> Réputation et coût d’abus</h3>
 <p>Ce composant est facultatif. Il a pour objet de rendre non rentables les attaques massives.</p>
@@ -211,54 +240,89 @@ module.exports = {
 <li>la réputation ne doit pas être attachée au mandant, et ne doit pas permettre de corréler l’activité d’un mandant d’une partie utilisatrice à l’autre.</li>
 </ol>
 
+<h3><span class="num">5.7</span> Jetons</h3>
+<p>Les mandats, les attestations d’opérateur, les attestations d’ancre de confiance, les preuves relatives au mandant et les reçus sont des jetons. Un jeton doit être un jeton web JSON tel que spécifié dans la RFC 7519, dans la sérialisation compacte de la RFC 7515, signé avec l’algorithme EdDSA et une clé Ed25519 comme spécifié dans la RFC 8037.</p>
+<p>L’en-tête protégé d’un jeton doit contenir :</p>
+<ol class="alpha">
+<li><code>alg</code>, de valeur <code>EdDSA</code> ;</li>
+<li><code>typ</code>, dont la valeur désigne la nature du jeton : <code>atl-mandate+jwt</code>, <code>atl-operator-attestation+jwt</code>, <code>atl-anchor-attestation+jwt</code>, <code>atl-principal-proof+jwt</code> ou <code>atl-receipt+jwt</code> ;</li>
+<li><code>kid</code>, qui doit désigner une méthode de vérification de l’identifiant donné dans la revendication <code>iss</code>.</li>
+</ol>
+<p>Un vérificateur doit refuser un jeton dont l’algorithme n’est pas <code>EdDSA</code>, dont le type n’est pas celui attendu à l’endroit où le jeton est présenté, ou dont le <code>kid</code> n’appartient pas à son émetteur.</p>
+<p class="note"><b>NOTE</b> — Le type explicite empêche qu’un jeton d’une nature, valablement signé, soit accepté comme un jeton d’une autre nature. Un codage plus compact des mêmes revendications, pour les environnements contraints, est une question ouverte (voir Annexe D).</p>
+
 <h2 class="pb"><span class="num">6</span> En-tête ATL</h2>
 <h3><span class="num">6.1</span> Généralités</h3>
-<p>Les informations ATL voyagent dans un en-tête signé ajouté aux requêtes de la couche application. Le présent article spécifie la liaison à HTTP. En HTTP, l’en-tête est le champ <code>Agent-Trust</code>, dont la valeur doit être un dictionnaire (<i>Dictionary</i>) au sens de la RFC 9651. Une requête dépourvue de ce champ est de niveau de confiance L0.</p>
+<p>Les informations ATL voyagent dans un en-tête signé ajouté aux requêtes de la couche application. Le présent article spécifie la liaison à HTTP. En HTTP, l’en-tête est le champ <code>Agent-Trust</code>, dont la valeur doit être un dictionnaire (<i>Dictionary</i>) au sens de la RFC 9651. Une requête dépourvue de ce champ est de niveau de confiance L0, sous réserve de 7.3.</p>
+<p>Il convient qu’un émetteur maintienne le champ <code>Agent-Trust</code> en deçà de 4 096 octets ; il ne doit pas en envoyer un de plus de 8 192 octets. Une partie utilisatrice doit refuser un champ de plus de 8 192 octets.</p>
+<p class="note"><b>NOTE</b> — Les serveurs et les intermédiaires refusent couramment les requêtes dont les champs d’en-tête dépassent quelques milliers d’octets, et le font avant que le moindre code applicatif ne s’exécute. L’attestation de l’opérateur est le membre le plus volumineux ; l’envoyer par son empreinte (voir Tableau 2) maintient une requête avec mandat largement dans le budget.</p>
 
 <h3><span class="num">6.2</span> Membres</h3>
 <p>Les membres du dictionnaire sont spécifiés dans le Tableau 2. Un émetteur ne doit pas inclure deux fois le même membre. Une partie utilisatrice doit ignorer les membres qu’elle ne reconnaît pas, sauf disposition contraire de la version de la spécification.</p>
 <div class="cap">Tableau 2 — Membres de l’en-tête ATL</div>
 <table class="t">
-<tr><th style="width:17%">Membre</th><th style="width:15%">Type (RFC 9651)</th><th>Contenu</th><th style="width:19%">Présence</th></tr>
-<tr><td><code>atl-version</code></td><td>String</td><td>Version de la présente spécification (pour ce projet, « 0.2 »).</td><td>Obligatoire</td></tr>
-<tr><td><code>agent-id</code></td><td>String</td><td>Identifiant décentralisé de l’agent (AID).</td><td>Obligatoire</td></tr>
-<tr><td><code>operator</code></td><td>Byte Sequence</td><td>Attestation de l’opérateur responsable, ou référence à celle-ci.</td><td>Obligatoire</td></tr>
-<tr><td><code>principal</code></td><td>Byte Sequence</td><td>Preuve relative au mandant : en L2, preuve anonyme que le mandant est une personne ou une organisation vérifiée ; en L3 et L4, preuve que l’identité peut être retrouvée dans les conditions de 9.4.</td><td>Obligatoire à partir de L2</td></tr>
-<tr><td><code>mandate</code></td><td>Byte Sequence</td><td>Jeton de mandat signé : portée, limites, destinataires, expiration (voir 5.3), avec sa chaîne de dérivation le cas échéant.</td><td>Obligatoire à partir de L2</td></tr>
-<tr><td><code>intent</code></td><td>Token, avec paramètres</td><td>Intention structurée tirée du registre (voir 5.4 et Annexe B).</td><td>Obligatoire à partir de L2 ; recommandé en L1</td></tr>
-<tr><td><code>provenance</code></td><td>Byte Sequence</td><td>Empreinte de l’enregistrement précédent de la chaîne (voir 5.5).</td><td>Recommandé</td></tr>
+<tr><th style="width:18%">Membre</th><th style="width:16%">Type (RFC 9651)</th><th>Contenu</th><th style="width:19%">Présence</th></tr>
+<tr><td><code>atl-version</code></td><td>String</td><td>Version de la présente spécification (pour ce projet, « 0.3 »).</td><td>Obligatoire</td></tr>
+<tr><td><code>agent-id</code></td><td>String</td><td>Identifiant de l’agent (voir 5.2).</td><td>Obligatoire</td></tr>
+<tr><td><code>operator</code></td><td>String</td><td>L’attestation de l’opérateur, suivie des attestations d’ancre de confiance qui l’appuient, séparées par le caractère « ~ ».</td><td rowspan="2">Exactement l’un des deux est obligatoire</td></tr>
+<tr><td><code>operator-digest</code></td><td>Byte Sequence</td><td>Empreinte SHA-256 de la valeur qu’aurait le membre <code>operator</code>. Il ne peut être employé qu’auprès d’une partie utilisatrice qui détient déjà cette valeur.</td></tr>
+<tr><td><code>principal</code></td><td>String</td><td>Preuve relative au mandant, un jeton : en L2, preuve anonyme que le mandant est une personne ou une organisation vérifiée ; en L3 et L4, preuve que l’identité peut être retrouvée dans les conditions de 9.4.</td><td>Obligatoire à partir de L2</td></tr>
+<tr><td><code>mandate</code></td><td>String</td><td>Le mandat, un jeton (voir 5.3). Un mandat dérivé porte son parent.</td><td>Obligatoire à partir de L2</td></tr>
+<tr><td><code>intent</code></td><td>Token, avec paramètres</td><td>Intention structurée (voir 5.4 et Annexe B).</td><td>Obligatoire à partir de L2 ; recommandé en L1</td></tr>
+<tr><td><code>provenance</code></td><td>Inner List de Byte Sequences</td><td>Empreintes des enregistrements dont la requête découle (voir 5.5), seize au plus.</td><td>Recommandé</td></tr>
 <tr><td><code>trust-level</code></td><td>Integer</td><td>Niveau revendiqué, de 1 à 4.</td><td>Obligatoire</td></tr>
 </table>
-<p class="note"><b>NOTE</b> — La version 0.1 comptait un nonce, un horodatage et une signature parmi les champs de l’en-tête. Ils sont portés par les paramètres et les champs de la RFC 9421 (voir 6.3 et 6.4), ce qui évite de les définir deux fois.</p>
+<p>Une partie utilisatrice qui ne détient pas la valeur désignée par <code>operator-digest</code> doit refuser la requête. Elle ne doit pas aller chercher cette valeur à une adresse donnée dans la requête. Il convient qu’une partie utilisatrice conserve les attestations d’opérateur qu’elle a vérifiées, de sorte qu’un agent puisse n’envoyer que l’empreinte après une première requête.</p>
 
 <h3><span class="num">6.3</span> Signature</h3>
-<p>La requête doit être signée conformément à la RFC 9421 avec la clé privée correspondant à l’AID. Le présent document ne définit aucun mécanisme cryptographique nouveau. La signature doit couvrir au moins les composants suivants :</p>
+<p>La requête doit être signée conformément à la RFC 9421 avec la clé privée de l’agent. Le présent document ne définit aucun mécanisme cryptographique nouveau. La signature doit couvrir au moins les composants suivants :</p>
 <ol class="alpha">
 <li><code>@method</code> et <code>@target-uri</code> ;</li>
 <li>le champ <code>agent-trust</code> ;</li>
 <li>le champ <code>content-digest</code>, tel que spécifié dans la RFC 9530, lorsque la requête a un contenu.</li>
 </ol>
-<p>Les paramètres de signature doivent comprendre <code>created</code>, <code>expires</code>, <code>nonce</code>, <code>keyid</code> et le paramètre <code>tag</code> de valeur « atl ». Le <code>keyid</code> doit désigner une méthode de vérification de l’AID. Les mises en œuvre doivent prendre en charge l’algorithme Ed25519 spécifié dans la RFC 8032 et peuvent prendre en charge d’autres algorithmes enregistrés pour la RFC 9421.</p>
+<p>Il convient que la signature couvre aussi le champ <code>idempotency-key</code> lorsque la requête en porte un.</p>
+<p>Les paramètres de signature doivent comprendre <code>created</code>, <code>expires</code>, <code>keyid</code> et le paramètre <code>tag</code> de valeur « atl », et doivent comprendre <code>nonce</code> sauf lorsque 6.4 en permet l’omission. Le <code>keyid</code> doit désigner la méthode de vérification de l’identifiant de l’agent. Les mises en œuvre doivent prendre en charge l’algorithme Ed25519 spécifié dans la RFC 8032.</p>
+<p>La valeur de <code>@target-uri</code> est l’adresse à laquelle l’agent a envoyé la requête. Une partie utilisatrice doit tirer le schéma et l’autorité de cette adresse de sa propre configuration, ou de champs posés par sa propre entrée de réseau, et jamais de champs qu’un appelant peut poser. Elle ne doit pas se fonder sur l’adresse à laquelle son propre serveur reçoit finalement la requête.</p>
+<p class="note"><b>NOTE</b> — Entre l’agent et l’application se trouvent couramment un point de terminaison TLS, un répartiteur de charge ou une passerelle qui modifient le schéma ou le chemin. Une partie utilisatrice qui vérifierait l’adresse vue par son serveur d’arrière-plan refuserait toutes les requêtes authentiques, ou devrait affaiblir le contrôle.</p>
 
 <h3><span class="num">6.4</span> Fraîcheur et protection contre le rejeu</h3>
-<p>L’intervalle entre <code>created</code> et <code>expires</code> ne doit pas dépasser 300 s. Une partie utilisatrice doit refuser une requête dont la signature a expiré ou dont l’instant de création se situe dans le futur au-delà d’une tolérance, qu’il convient de ne pas fixer au-delà de 60 s. Une partie utilisatrice doit refuser une requête dont elle a déjà accepté le nonce pour le même <code>keyid</code> pendant l’intervalle de validité.</p>
+<p>L’intervalle entre <code>created</code> et <code>expires</code> ne doit pas dépasser 300 s. Une partie utilisatrice doit refuser une requête dont la signature a expiré ou dont l’instant de création se situe dans le futur au-delà d’une tolérance, qu’il convient de ne pas fixer au-delà de 60 s.</p>
+<p>Une partie utilisatrice doit refuser une requête dont elle a déjà accepté le nonce pour le même <code>keyid</code> pendant l’intervalle de validité. Par exception, une partie utilisatrice qui ne tient aucun registre des nonces peut accepter une requête de niveau L1 dont la méthode est sûre au sens de la RFC 9110, pourvu que l’intervalle entre <code>created</code> et <code>expires</code> ne dépasse pas 60 s ; une telle requête peut omettre le nonce.</p>
+<p>Pour une requête de niveau L2 ou supérieur, la protection contre le rejeu de la requête ne remplace pas l’enregistrement de l’usage du mandat (voir 5.3) : un mandat peut être présenté de nouveau dans une requête nouvelle, fraîchement signée.</p>
+<p class="note"><b>NOTE</b> — Un vérificateur placé en bordure de réseau, en de nombreux lieux à la fois, ne peut pas aisément tenir un registre commun des nonces. L’exception lui permet de vérifier le niveau L1, où une requête sûre répétée fait peu de tort, et laisse à l’application ce qui demande un registre.</p>
 
 <h3><span class="num">6.5</span> Exemple</h3>
-<p>L’exemple suivant est donné à titre d’illustration. Les séquences d’octets sont abrégées ; les retours à la ligne à l’intérieur des valeurs de champ ne servent qu’à l’affichage.</p>
+<p>L’exemple suivant est donné à titre d’illustration. Les jetons, les empreintes et les identifiants sont abrégés ; les retours à la ligne à l’intérieur des valeurs de champ ne servent qu’à l’affichage.</p>
 <pre>POST /reservations HTTP/1.1
 Host: hotel.example
 Content-Type: application/json
 Content-Digest: sha-256=:…:
-Agent-Trust: atl-version="0.2", agent-id="did:example:agent-7f3a",
-    operator=:…:, principal=:…:, mandate=:…:,
-    intent=book;object=lodging, provenance=:…:, trust-level=2
-Signature-Input: atl=("@method" "@target-uri" "content-digest" "agent-trust");
-    created=1796115600;expires=1796115660;nonce="k7Q2m9xT4LpA";
-    keyid="did:example:agent-7f3a#key-1";alg="ed25519";tag="atl"
+Idempotency-Key: "9b2d8f14-6c3a-41e0-9e4f-8812a4c71b09"
+Agent-Trust: atl-version="0.3", agent-id="did:key:z6Mk…",
+    operator-digest=:…:, principal="eyJ…", mandate="eyJ…",
+    intent=book;object=lodging, provenance=(:…:), trust-level=2
+Signature-Input: atl=("@method" "@target-uri" "content-digest"
+    "idempotency-key" "agent-trust");created=1796115600;
+    expires=1796115660;nonce="k7Q2m9xT4LpA";
+    keyid="did:key:z6Mk…#z6Mk…";alg="ed25519";tag="atl"
 Signature: atl=:…:</pre>
+<p>Le mandat porté par cette requête a l’en-tête protégé et les revendications suivants :</p>
+<pre>{ "alg": "EdDSA", "typ": "atl-mandate+jwt", "kid": "did:key:z6Mk…#z6Mk…" }
+
+{ "iss": "did:key:z6Mk…",               le mandant (identifiant propre à ce site)
+  "sub": "did:key:z6Mk…",               l’agent
+  "cnf": { "jkt": "…" },                empreinte de la clé de l’agent
+  "aud": "https://hotel.example",
+  "nbf": 1796112000, "exp": 1796198400,
+  "jti": "Zk3vQ1…",
+  "scope": [ { "intent": "book", "maxAmount": 30000, "currency": "EUR" } ],
+  "use": "single",
+  "depth": 0 }</pre>
+<p>Les montants sont des entiers exprimés dans l’unité mineure de la monnaie.</p>
 
 <h3><span class="num">6.6</span> Autres liaisons</h3>
-<p>Le même modèle d’information peut être lié à d’autres protocoles d’application, tels que MCP [B20], le courrier électronique et les interfaces orientées messages. Une liaison doit conserver les membres du Tableau 2, doit signer l’équivalent des composants énumérés en 6.3, et doit offrir les garanties de fraîcheur de 6.4. Ces liaisons sont hors du champ du présent projet.</p>
+<p>Le même modèle d’information peut être lié à d’autres protocoles d’application, tels que MCP [B20], le courrier électronique et les interfaces orientées messages. Une liaison doit conserver les membres du Tableau 2, doit signer l’équivalent des composants énumérés en 6.3, et doit offrir les garanties de fraîcheur de 6.4. L’Annexe G donne une liaison provisoire à MCP. Les autres liaisons sont hors du champ du présent projet.</p>
 
 <h2 class="pb"><span class="num">7</span> Niveaux de confiance</h2>
 <h3><span class="num">7.1</span> Définition</h3>
@@ -285,20 +349,23 @@ Signature: atl=:…:</pre>
 <p>Le membre <code>trust-level</code> est une revendication. La partie utilisatrice doit calculer le niveau de confiance effectif à partir des preuves qu’elle a vérifiées, et doit fonder sa décision sur le seul niveau effectif. Une partie utilisatrice doit traiter en L0 une requête dont l’en-tête est absent, et doit refuser une requête dont l’en-tête est présent mais mal formé ou dont la signature n’est pas valide ; elle ne doit pas ramener une telle requête au niveau L0.</p>
 <p>À partir de L3, il convient que la partie utilisatrice exige que l’attestation de l’opérateur soit vérifiable jusqu’à deux ancres de confiance au moins, indépendantes l’une de l’autre.</p>
 
+<p>Une partie utilisatrice peut traiter au niveau L1 une requête qui ne porte pas de champ <code>Agent-Trust</code> mais qui est signée conformément aux travaux de l’IETF sur le trafic automatisé signé [B28], avec une clé que la partie utilisatrice a enregistrée. Une telle requête identifie l’agent et son opérateur ; elle ne porte aucun mandat et ne doit pas être traitée au niveau L2 ou au-delà. Une partie utilisatrice qui n’a pas fait ce choix doit traiter une telle requête au niveau L0.</p>
 <h2><span class="num">8</span> Procédure de vérification</h2>
 <h3><span class="num">8.1</span> Étapes</h3>
-<p>Une partie utilisatrice qui reçoit une requête portant le champ <code>Agent-Trust</code> doit procéder aux vérifications suivantes. L’ordre peut différer pourvu que le résultat soit le même ; il convient que les contrôles peu coûteux précèdent la vérification des signatures.</p>
+<p>Une partie utilisatrice qui reçoit une requête portant le champ <code>Agent-Trust</code> doit procéder aux vérifications suivantes. L’ordre peut différer pourvu que le résultat soit le même ; il convient que les contrôles peu coûteux précèdent la vérification des signatures. Aucune de ces vérifications ne doit ouvrir une connexion réseau vers une adresse tirée de la requête (voir 5.2).</p>
 <ol>
-<li><b>Syntaxe et version.</b> Le champ s’analyse comme spécifié en 6.1 et 6.2, et la version est prise en charge.</li>
+<li><b>Syntaxe, taille et version.</b> Le champ ne dépasse pas la taille fixée en 6.1, s’analyse comme spécifié en 6.1 et 6.2, et la version est prise en charge.</li>
 <li><b>Fraîcheur.</b> Les conditions de 6.4 sont remplies.</li>
-<li><b>Signature de l’agent.</b> L’AID est résolu, et la signature est valide sur les composants énumérés en 6.3.</li>
-<li><b>Opérateur.</b> L’attestation de l’opérateur est vérifiée jusqu’à une ancre de confiance au moins, acceptée par la partie utilisatrice.</li>
-<li><b>Révocation.</b> Ni l’AID ni l’attestation de l’opérateur ne sont révoqués.</li>
-<li><b>Mandat</b> (à partir de L2). La signature du mandat est valide ; le mandat désigne cet agent ; l’instant courant se situe dans sa période de validité ; la présente partie utilisatrice figure parmi ses destinataires ; toute chaîne de dérivation satisfait à 5.3.</li>
-<li><b>Mandant</b> (à partir de L2). La preuve exigée pour le niveau est valide (voir Tableau 2).</li>
+<li><b>Signature de l’agent.</b> La clé est obtenue de l’identifiant de l’agent, et la signature est valide sur les composants énumérés en 6.3, l’adresse étant déterminée comme spécifié en 6.3.</li>
+<li><b>Opérateur.</b> L’attestation de l’opérateur, reçue dans la requête ou désignée par son empreinte et déjà détenue, désigne cet agent et l’empreinte de la clé qui a signé, n’a pas expiré, et s’appuie sur l’attestation d’au moins une ancre de confiance acceptée par la partie utilisatrice.</li>
+<li><b>Révocation.</b> Ni l’agent ni l’opérateur ne sont révoqués, d’après une liste que la partie utilisatrice détient (voir 5.2).</li>
+<li><b>Mandat</b> (à partir de L2). Le mandat est un jeton du type attendu dont la signature est valide ; il désigne cet agent et l’empreinte de la clé qui a signé la requête ; l’instant courant se situe dans sa période de validité ; la présente partie utilisatrice en est le destinataire ; toute chaîne de dérivation satisfait à 5.3.</li>
+<li><b>Mandant</b> (à partir de L2). La preuve exigée pour le niveau est valide, a été émise pour la présente partie utilisatrice, et concerne le mandant qui a signé le mandat.</li>
 <li><b>Intention</b> (à partir de L2). Les trois conditions de 5.4 sont remplies.</li>
 <li><b>Niveau.</b> Le niveau de confiance effectif est calculé et comparé au niveau minimal exigé par la politique pour l’action.</li>
+<li><b>Consommation</b> (à partir de L2). Si, et seulement si, toutes les étapes précédentes ont abouti, l’usage du mandat, et de chacun des mandats dont il dérive, est enregistré comme spécifié en 5.3. Si le mandat ne couvre plus l’action, la requête est refusée.</li>
 </ol>
+<p>Les étapes 1 à 5 établissent le niveau L1 et ne demandent aucune connaissance de l’action. Elles peuvent être exécutées en bordure du réseau de la partie utilisatrice. Les étapes 6 à 10 demandent l’action et ses paramètres et doivent être exécutées là où ceux-ci sont connus (voir Annexe F).</p>
 
 <h3><span class="num">8.2</span> Décision</h3>
 <p>La partie utilisatrice doit prendre l’une des décisions du Tableau 4.</p>
@@ -308,30 +375,41 @@ Signature: atl=:…:</pre>
 <tr><td>Accepter</td><td>Toutes les vérifications aboutissent et le niveau effectif satisfait à la politique.</td><td>L’action est exécutée.</td></tr>
 <tr><td>Accepter avec limites</td><td>Comme ci-dessus, et la politique applique au niveau des limites de volume ou de débit.</td><td>L’action est exécutée dans ces limites.</td></tr>
 <tr><td>Confirmer</td><td>Les vérifications aboutissent, mais la politique exige pour cette action une confirmation du mandant.</td><td>L’action est suspendue jusqu’à l’obtention d’une confirmation humaine par un canal que l’agent ne contrôle pas.</td></tr>
-<tr><td>Refuser</td><td>Une vérification échoue, ou le niveau effectif est inférieur au minimum.</td><td>L’action n’est pas exécutée.</td></tr>
+<tr><td>Refuser</td><td>Une vérification échoue, le niveau effectif est inférieur au minimum, ou le mandat est épuisé.</td><td>L’action n’est pas exécutée et rien n’est consommé.</td></tr>
 </table>
 <p>Lorsqu’elle refuse une requête parce que le niveau effectif est insuffisant, il convient que la partie utilisatrice indique le niveau minimal exigé dans le champ de réponse <code>Agent-Trust-Required</code>. Il convient qu’elle ne divulgue pas quelle vérification a échoué lorsque cela aiderait un attaquant.</p>
 
 <h3><span class="num">8.3</span> Reçu</h3>
-<p>Pour toute requête de niveau L2 ou supérieur, la partie utilisatrice doit renvoyer un reçu dans le champ de réponse <code>Agent-Trust-Receipt</code>. Le reçu doit être signé par la partie utilisatrice et doit contenir l’empreinte de la requête signée, la décision, le niveau de confiance effectif et l’instant de la décision. Le reçu devient l’enregistrement suivant de la chaîne de provenance (voir 5.5).</p>
+<p>Pour toute requête de niveau L2 ou supérieur qu’elle accepte, accepte avec limites ou suspend dans l’attente d’une confirmation, la partie utilisatrice doit renvoyer un reçu dans le champ de réponse <code>Agent-Trust-Receipt</code>, dont la valeur est une chaîne (<i>String</i>) contenant un jeton (voir 5.7). Le reçu doit être signé par la partie utilisatrice et doit contenir l’empreinte de la requête signée, la décision, le niveau de confiance effectif, l’instant de la décision et les empreintes de provenance que portait la requête. L’empreinte du reçu peut ensuite figurer dans la provenance d’une requête ultérieure (voir 5.5).</p>
+<p>Il convient qu’une partie utilisatrice ne signe pas de reçu pour une requête qu’elle refuse. Elle peut le faire pour des appelants qu’elle a identifiés, lorsque sa politique demande une preuve des refus.</p>
+<p class="note"><b>NOTE</b> — Une signature coûte bien plus à la partie utilisatrice qu’un refus ne coûte à l’appelant. Une partie utilisatrice qui signerait chaque refus permettrait à quiconque de l’épuiser en lui envoyant des requêtes faites pour être refusées.</p>
 
 <h2 class="pb"><span class="num">9</span> Considérations relatives à la vie privée</h2>
 <h3><span class="num">9.1</span> Généralités</h3>
 <p>Une couche d’identité mal conçue deviendrait un instrument de surveillance mondiale. C’est le principal risque de rejet de toute proposition de cette nature, et c’est pourquoi les exigences du présent article sont normatives. Des recommandations pour l’analyse de la vie privée dans les protocoles figurent dans [B10] et [B12].</p>
 <h3><span class="num">9.2</span> Divulgation sélective</h3>
-<p>La preuve portée par le membre <code>principal</code> en L2 doit établir l’attribut exigé sans révéler l’identité du mandant. Il convient que les mises en œuvre recourent à des preuves à divulgation nulle de connaissance [B22] ou à des justificatifs à divulgation sélective équivalents.</p>
+<p>La preuve portée par le membre <code>principal</code> en L2 doit établir l’attribut exigé sans révéler l’identité du mandant. Il convient que les mises en œuvre recourent à des preuves à divulgation nulle de connaissance [B22] ou à des justificatifs à divulgation sélective équivalents, tels que ceux de [B25].</p>
 <p class="note"><b>EXEMPLE</b> — « Je suis une personne majeure vérifiée » est prouvé sans que le nom ni le pays ne soient révélés.</p>
-<h3><span class="num">9.3</span> Pseudonymes par service</h3>
-<p>Tout identifiant relatif au mandant divulgué à une partie utilisatrice doit être propre à cette partie utilisatrice, de sorte que deux parties utilisatrices ne puissent pas reconnaître le même mandant en comparant leurs identifiants. La même exigence vaut pour les preuves : deux présentations du même mandant à des parties utilisatrices différentes ne doivent pas pouvoir être reliées par celles-ci.</p>
+<h3><span class="num">9.3</span> Impossibilité de rapprochement entre parties utilisatrices</h3>
+<p>Rien de ce qu’une requête divulgue ne doit permettre à deux parties utilisatrices de reconnaître le même mandant en comparant ce que chacune a reçu. En particulier :</p>
+<ol class="alpha">
+<li>tout identifiant relatif au mandant doit être propre à la partie utilisatrice ;</li>
+<li>un mandat doit désigner une seule partie utilisatrice et ne doit être présenté qu’à elle (voir 5.3), de sorte que sa signature et son empreinte ne soient jamais vues par une autre ;</li>
+<li>l’identifiant d’un agent qui agit pour une seule personne physique doit être propre à la partie utilisatrice (voir 5.2) ;</li>
+<li>deux présentations d’une preuve par le même mandant à des parties utilisatrices différentes ne doivent pas pouvoir être reliées par celles-ci.</li>
+</ol>
+<p class="note"><b>NOTE</b> — L’identifiant de l’opérateur est commun à tous les agents de cet opérateur et ne désigne pas, par lui-même, un mandant. Il le fait lorsqu’un opérateur n’a qu’un seul utilisateur ; un tel opérateur se trouve dans la situation du point c), et il convient qu’il se présente par l’intermédiaire d’un opérateur qui en sert beaucoup.</p>
 <h3><span class="num">9.4</span> Levée d’anonymat encadrée</h3>
 <p>En L3 et L4, il doit être possible de retrouver l’identité du mandant, et seulement :</p>
 <ol class="alpha">
 <li>sur le fondement d’une procédure légale applicable à la partie utilisatrice ou à l’opérateur ; et</li>
-<li>avec la coopération de plusieurs parties indépendantes, au moyen d’un schéma cryptographique à seuil [B18] dans lequel aucune partie seule, y compris l’opérateur et toute ancre de confiance, n’est en mesure de retrouver l’identité.</li>
+<li>avec la coopération de plusieurs parties indépendantes, au moyen d’un schéma cryptographique à seuil dans lequel aucune partie seule, y compris l’opérateur et toute ancre de confiance, n’est en mesure de retrouver l’identité.</li>
 </ol>
+<p>Le schéma doit permettre à la partie utilisatrice de vérifier, lorsqu’elle reçoit la requête et sans apprendre l’identité, que ce que détiennent les parties permet bien de retrouver une identité valide.</p>
+<p class="note"><b>NOTE</b> — Le simple partage de secret [B18] ne satisfait pas à cette exigence : une partie utilisatrice ne peut pas distinguer des parts authentiques de valeurs aléatoires, et ne découvrirait la différence que le jour où l’identité serait requise. Le partage de secret publiquement vérifiable et le chiffrement vérifiable sont des familles de schémas qui y satisfont. Le choix d’un schéma est une question ouverte (voir Annexe D).</p>
 <p>Chaque levée d’anonymat doit elle-même être consignée, sous forme d’empreinte, dans un journal de transparence.</p>
 <h3><span class="num">9.5</span> Absence d’obligation générale</h3>
-<p>L’ATL ne doit jamais être exigé pour lire le web public (voir 7.2 b)). Une partie utilisatrice ne doit pas conserver les enregistrements ATL au-delà de ce que ses finalités déclarées exigent, et ne doit pas utiliser le contenu des en-têtes ATL à d’autres fins que la décision de confiance, la prévention des abus et le règlement des litiges.</p>
+<p>L’ATL ne doit jamais être exigé pour lire le web public (voir 7.2 b)). Une partie utilisatrice ne doit pas conserver les enregistrements ATL au-delà de ce que ses finalités déclarées exigent, et ne doit pas utiliser le contenu des en-têtes ATL à d’autres fins que la décision de confiance, la prévention des abus et le règlement des litiges. L’enregistrement de l’usage d’un mandat (voir 5.3) ne doit pas être conservé au-delà de l’expiration de ce mandat, sauf comme preuve dans un litige.</p>
 
 <h2><span class="num">10</span> Considérations relatives à la sécurité</h2>
 <h3><span class="num">10.1</span> Menaces et contre-mesures</h3>
@@ -342,19 +420,27 @@ Signature: atl=:…:</pre>
 <tr><td>Agent malveillant anonyme</td><td>Refusé dès qu’une action exige plus que L0 ; volume en L0 strictement limité.</td><td>7.2, 8.2</td></tr>
 <tr><td>Vol d’une clé d’agent</td><td>Clés conservées dans du matériel sécurisé, durée de vie courte, révocation rapide.</td><td>5.2</td></tr>
 <tr><td>Injection de requêtes (<i>prompt injection</i>)</td><td>L’agent détourné reste borné par le mandat signé ; l’incohérence entre intention et action est refusée.</td><td>5.3, 5.4</td></tr>
+<tr><td>Dépense répétée d’un mandat</td><td>La partie utilisatrice enregistre l’usage de chaque mandat et l’applique de façon atomique, sur toute la chaîne de dérivation.</td><td>5.3, 8.1</td></tr>
+<tr><td>Emploi d’un mandat avec une autre clé du même agent ou du même opérateur</td><td>Le mandat et l’attestation de l’opérateur désignent l’empreinte de la clé.</td><td>5.2, 5.3</td></tr>
+<tr><td>Jeton d’une nature présenté comme un autre</td><td>Type explicite dans l’en-tête protégé, contrôlé à l’endroit où le jeton est présenté.</td><td>5.7</td></tr>
 <tr><td>Fausse identité d’opérateur</td><td>Attestations croisées de plusieurs ancres de confiance indépendantes.</td><td>5.2, 7.3</td></tr>
 <tr><td>Attaque massive (millions de requêtes)</td><td>Coût d’abus et réputation attachés à l’opérateur.</td><td>5.6</td></tr>
 <tr><td>Rejeu d’une requête interceptée</td><td>Validité courte de la signature, nonce, liaison à la méthode, à la cible et au contenu.</td><td>6.3, 6.4</td></tr>
-<tr><td>Emploi d’un mandat auprès d’un autre service</td><td>Terme « destinataires » du mandat vérifié par chaque partie utilisatrice.</td><td>5.3, 8.1</td></tr>
-<tr><td>Élévation de privilège par des sous-agents</td><td>Les mandats dérivés sont strictement plus étroits ; la profondeur est bornée ; la chaîne entière est vérifiée.</td><td>5.3</td></tr>
+<tr><td>Emploi d’un mandat auprès d’un autre service</td><td>Un mandat désigne une seule partie utilisatrice, qui le vérifie.</td><td>5.3, 8.1</td></tr>
+<tr><td>Élévation de privilège par des sous-agents</td><td>Les mandats dérivés sont plus étroits en chacun de leurs termes ; la profondeur est bornée ; la chaîne entière est vérifiée et consommée.</td><td>5.3</td></tr>
 <tr><td>Rétrogradation par altération de l’en-tête</td><td>Un en-tête mal formé ou invérifiable est refusé, et non traité en L0.</td><td>7.3</td></tr>
+<tr><td>Détournement des connexions du vérificateur, ou ralentissement par une résolution distante</td><td>Identifiants auto-certifiants ; attestations dans la requête ou par empreinte ; révocation lue dans une liste en cache ; aucune connexion vers une adresse tirée de la requête.</td><td>5.2, 6.2, 8.1</td></tr>
+<tr><td>Requête rejetée pour un en-tête trop volumineux</td><td>Budget de taille ; attestation de l’opérateur par empreinte.</td><td>6.1</td></tr>
+<tr><td>Épuisement par des requêtes faites pour être refusées</td><td>Pas de signature sur les refus ; contrôles peu coûteux d’abord.</td><td>8.1, 8.3</td></tr>
 <tr><td>Collusion ou compromission d’une autorité</td><td>Aucune ancre unique ; les journaux publics rendent les abus détectables.</td><td>5.5, 7.3</td></tr>
-<tr><td>Surveillance étatique ou commerciale</td><td>Divulgation minimale, pseudonymes par service, levée d’anonymat à seuil.</td><td>Article 9</td></tr>
+<tr><td>Surveillance étatique ou commerciale</td><td>Divulgation minimale ; identifiants, mandats et preuves propres à chaque partie utilisatrice ; levée d’anonymat à seuil.</td><td>Article 9</td></tr>
 <tr><td>Hypothèses sur le contenu des entrées du journal</td><td>Empreintes salées uniquement.</td><td>5.5</td></tr>
 </table>
 
 <h3><span class="num">10.2</span> Risques résiduels</h3>
-<p>L’ATL ne supprime pas les attaques. Un attaquant peut toujours rester en L0 ; l’ATL rend les attaques coûteuses et les confine aux actions à faible enjeu. Dans les limites d’un mandat valide, un agent détourné peut encore accomplir une action que le mandant ne voulait pas ; il convient donc que les mandats soient étroits et de courte durée, et que les parties utilisatrices recourent à la décision « Confirmer » du Tableau 4 pour les actions irréversibles. Un mandant peut être amené par tromperie à signer un mandat trop large ; il convient que le logiciel qui présente un mandat à la signature en énonce les termes en langage clair. Un journal de transparence peut présenter des vues différentes à des parties différentes si sa cohérence n’est pas contrôlée par des observateurs indépendants. La vérification a un coût de calcul qu’un attaquant peut exploiter ; il convient que les parties utilisatrices appliquent d’abord les contrôles peu coûteux de 8.1.</p>
+<p>L’ATL ne supprime pas les attaques. Un attaquant peut toujours rester en L0 ; l’ATL rend les attaques coûteuses et les confine aux actions à faible enjeu. Dans les limites d’un mandat valide, un agent détourné peut encore accomplir une action que le mandant ne voulait pas ; il convient donc que les mandats soient étroits, à usage unique lorsque c’est possible et de courte durée, et que les parties utilisatrices recourent à la décision « Confirmer » du Tableau 4 pour les actions irréversibles. Un mandant peut être amené par tromperie à signer un mandat trop large ; il convient que le logiciel qui présente un mandat à la signature en énonce les termes en langage clair.</p>
+<p>L’enregistrement de l’usage d’un mandat protège une partie utilisatrice. C’est la règle du destinataire unique de 5.3 qui empêche que le même mandat soit dépensé auprès de plusieurs. Une action acceptée qui échoue ensuite dans l’application a consommé le mandat ; une partie utilisatrice qui souhaite restituer l’usage a besoin d’une procédure propre, que le présent document ne spécifie pas.</p>
+<p>Un journal de transparence peut présenter des vues différentes à des parties différentes si sa cohérence n’est pas contrôlée par des observateurs indépendants. La vérification a un coût de calcul qu’un attaquant peut exploiter ; il convient que les parties utilisatrices appliquent d’abord les contrôles peu coûteux de 8.1. Un opérateur sait quels identifiants il a attestés pour un même agent, et peut donc relier les parties utilisatrices que cet agent visite ; l’exigence de 9.3 vaut entre parties utilisatrices, non à l’égard de l’opérateur.</p>
 
 <h2><span class="num">11</span> Conformité</h2>
 <h3><span class="num">11.1</span> Classes de conformité</h3>
@@ -362,10 +448,10 @@ Signature: atl=:…:</pre>
 <div class="cap">Tableau 6 — Exigences par classe de conformité</div>
 <table class="t">
 <tr><th style="width:22%">Classe</th><th>Exigences</th><th style="width:22%">Articles</th></tr>
-<tr><td>Agent</td><td>Détient un AID ; produit l’en-tête et la signature ; joint le mandat et l’intention pour les actions sensibles ; n’émet de mandats dérivés que plus étroits.</td><td>5.2, 5.3, 5.4, 6.2, 6.3, 6.4</td></tr>
-<tr><td>Opérateur</td><td>Atteste chaque AID ; est lui-même attesté par une ancre de confiance au moins ; publie l’état de révocation.</td><td>5.2</td></tr>
-<tr><td>Partie utilisatrice</td><td>Publie sa politique ; exécute la procédure de vérification ; décide sur le niveau effectif ; renvoie des reçus ; soumet les empreintes en L3 et L4 ; respecte les exigences relatives à la vie privée.</td><td>5.5, 7.2, 7.3, Article 8, Article 9</td></tr>
-<tr><td>Ancre de confiance</td><td>Atteste les opérateurs selon une procédure publiée ; ne s’atteste pas elle-même ; ne participe à une levée d’anonymat que dans les conditions de 9.4.</td><td>4.2, 9.4</td></tr>
+<tr><td>Agent</td><td>Détient un identifiant auto-certifiant et sa clé, propres à chaque partie utilisatrice lorsqu’il agit pour une seule personne ; produit l’en-tête dans le budget de taille et la signature ; joint le mandat et l’intention pour les actions sensibles ; ne présente un mandat qu’à la partie utilisatrice qu’il désigne ; n’émet de mandats dérivés que plus étroits.</td><td>5.2, 5.3, 5.4, 5.7, 6.1 à 6.4, 9.3</td></tr>
+<tr><td>Opérateur</td><td>Atteste l’identifiant et la clé de chaque agent ; est lui-même attesté par une ancre de confiance au moins ; publie l’état de révocation sous forme de liste pouvant être mise en cache.</td><td>5.2, 5.7</td></tr>
+<tr><td>Partie utilisatrice</td><td>Publie sa politique ; exécute la procédure de vérification sans ouvrir de connexion vers une adresse tirée de la requête ; enregistre l’usage des mandats de façon atomique ; décide sur le niveau effectif ; renvoie des reçus pour ce qu’elle accepte ; soumet les empreintes en L3 et L4 ; respecte les exigences relatives à la vie privée.</td><td>5.3, 5.5, 7.2, 7.3, Article 8, Article 9</td></tr>
+<tr><td>Ancre de confiance</td><td>Atteste les opérateurs selon une procédure publiée ; ne s’atteste pas elle-même ; ne participe à une levée d’anonymat que dans les conditions de 9.4.</td><td>4.2, 5.7, 9.4</td></tr>
 <tr><td>Journal de transparence</td><td>En ajout seul ; consultable publiquement ; preuves d’inclusion et de cohérence ; empreintes uniquement.</td><td>5.5</td></tr>
 </table>
 <h3><span class="num">11.2</span> Déclarations de conformité</h3>
@@ -379,28 +465,33 @@ Signature: atl=:…:</pre>
 <p>La présente annexe suit une transaction de niveau de confiance L2 (voir Figure A.1).</p>
 <figure>{{FIG:sequence}}<figcaption>Figure A.1 — Déroulement d’une transaction</figcaption></figure>
 <ol>
-<li><b>Délégation.</b> Marie autorise son agent à réserver un hôtel à Lyon, jusqu’à 300 EUR, pendant 24 heures. Son appareil signe le mandat. Sa portée est l’intention <code>book</code>, sa limite 300 EUR, et sa profondeur de sous-délégation est nulle.</li>
-<li><b>Requête.</b> L’agent envoie la demande au site de l’hôtel avec l’en-tête ATL : identité, attestation de l’opérateur, preuve anonyme que le mandant est une personne vérifiée, mandat, et intention <code>book</code>. Il signe la requête comme spécifié en 6.3.</li>
-<li><b>Vérification.</b> Le site vérifie les signatures, l’état de révocation, la cohérence entre intention, mandat et action, et le niveau requis (L2 pour une réservation), en suivant 8.1.</li>
-<li><b>Décision.</b> Le site accepte, demande une confirmation humaine ou refuse, puis renvoie un reçu signé (voir 8.2 et 8.3).</li>
-<li><b>Traçabilité.</b> L’empreinte de la transaction rejoint la chaîne de provenance. En cas de litige, la chaîne prouve qui a autorisé quoi. L’hôtel apprend qu’une personne vérifiée a mandaté la réservation ; l’ATL ne lui apprend pas l’identité de cette personne.</li>
+<li><b>Délégation.</b> Marie autorise son agent à réserver une chambre d’hôtel à Lyon, jusqu’à 300 EUR, dans les 24 heures, sur le site d’un hôtel. Son appareil signe le mandat. Sa portée est l’intention <code>book</code>, sa limite 300 EUR, son destinataire le site de cet hôtel, son mode d’usage <code>single</code>, et sa profondeur de sous-délégation est nulle. Il désigne l’empreinte de la clé que son agent utilise auprès de ce site.</li>
+<li><b>Requête.</b> L’agent envoie la demande au site de l’hôtel avec l’en-tête ATL : son identifiant pour ce site, l’empreinte de l’attestation de l’opérateur, une preuve anonyme que le mandant est une personne vérifiée, le mandat, et l’intention <code>book</code>. Il signe la requête comme spécifié en 6.3.</li>
+<li><b>Vérification.</b> Le site vérifie les signatures, l’état de révocation, la liaison du mandat à la clé, la cohérence entre intention, mandat et action, et le niveau requis (L2 pour une réservation), en suivant 8.1. Il n’ouvre aucune connexion pour cela.</li>
+<li><b>Décision.</b> Le site accepte et enregistre que le mandat a été utilisé, ou demande une confirmation humaine, ou refuse. S’il accepte, il renvoie un reçu signé (voir 8.2 et 8.3).</li>
+<li><b>Traçabilité.</b> L’empreinte du reçu peut figurer dans la provenance de ce qui suit. En cas de litige, les enregistrements prouvent qui a autorisé quoi. L’hôtel apprend qu’une personne vérifiée a mandaté la réservation ; l’ATL ne lui apprend pas l’identité de cette personne.</li>
 </ol>
+<p>Supposons qu’une page lue par l’agent contienne un texte caché lui ordonnant de réserver dix chambres. L’agent, détourné, envoie dix requêtes. La première est acceptée. Les neuf autres portent le même mandat, dont l’usage unique est dépensé : elles sont refusées. Si Marie avait voulu comparer trois hôtels, elle aurait signé trois mandats, un par site ; aucun des trois sites n’aurait pu savoir que les trois venaient de la même personne.</p>
 
 <h2 class="annex" data-toc="Annexe B (informative) — Vocabulaire initial des intentions"><span>Annexe B</span><span>(informative)</span><span>Vocabulaire initial des intentions</span></h2>
-<p>Le Tableau B.1 propose le contenu initial du registre des intentions. Les identifiants sont des jetons indépendants de la langue. Les niveaux minimaux indiqués sont indicatifs ; chaque partie utilisatrice fixe sa propre politique (voir 7.2). Le vocabulaire devra évoluer sans devenir complexe ; les ajouts relèvent de l’organisme décrit à l’Article 12.</p>
+<p>Le Tableau B.1 propose le contenu initial du registre des intentions. Les identifiants sont des jetons indépendants de la langue. Les niveaux minimaux indiqués sont indicatifs ; chaque partie utilisatrice fixe sa propre politique (voir 7.2). Une partie utilisatrice peut aussi définir ses propres intentions, nommées comme spécifié en 5.4, pour les opérations que le registre décrit mal ; un mandat les désigne alors. Le vocabulaire devra évoluer sans devenir complexe ; les ajouts relèvent de l’organisme décrit à l’Article 12.</p>
 <div class="cap">Tableau B.1 — Vocabulaire initial des intentions</div>
 <table class="t">
 <tr><th style="width:22%">Identifiant</th><th>Signification</th><th style="width:22%">Niveau minimal indicatif</th></tr>
-<tr><td><code>read</code></td><td>Lire une information publique.</td><td class="c">L0</td></tr>
+<tr><td><code>read</code></td><td>Lire une information publique, accessible sans authentification.</td><td class="c">L0</td></tr>
+<tr><td><code>read-private</code></td><td>Lire des enregistrements confidentiels, personnels ou réservés à un compte.</td><td class="c">L2 à L4</td></tr>
 <tr><td><code>search</code></td><td>Interroger de façon intensive une fonction de recherche ou un catalogue.</td><td class="c">L1</td></tr>
 <tr><td><code>compare</code></td><td>Recueillir des offres ou des prix pour les comparer.</td><td class="c">L1</td></tr>
 <tr><td><code>submit</code></td><td>Soumettre un formulaire ou une demande.</td><td class="c">L2</td></tr>
 <tr><td><code>book</code></td><td>Effectuer une réservation.</td><td class="c">L2</td></tr>
 <tr><td><code>contact</code></td><td>Envoyer un message à une personne ou à une organisation.</td><td class="c">L2</td></tr>
 <tr><td><code>publish</code></td><td>Publier un contenu visible par des tiers.</td><td class="c">L2</td></tr>
+<tr><td><code>execute</code></td><td>Lancer un outil, un flux de travail ou un calcul qui modifie un état.</td><td class="c">L2 à L4</td></tr>
 <tr><td><code>purchase</code></td><td>Commander des biens ou des services contre paiement.</td><td class="c">L3</td></tr>
 <tr><td><code>pay</code></td><td>Initier un paiement ou un virement.</td><td class="c">L3</td></tr>
 <tr><td><code>modify-account</code></td><td>Modifier les paramètres, les identifiants ou les données d’un compte.</td><td class="c">L3</td></tr>
+<tr><td><code>approve</code></td><td>Contresigner ou autoriser une étape en attente.</td><td class="c">L3</td></tr>
+<tr><td><code>delete</code></td><td>Supprimer des enregistrements ou des ressources, en particulier de façon irréversible.</td><td class="c">L3</td></tr>
 </table>
 
 <h2 class="annex" data-toc="Annexe C (informative) — Feuille de route d’adoption"><span>Annexe C</span><span>(informative)</span><span>Feuille de route d’adoption</span></h2>
@@ -420,33 +511,42 @@ Signature: atl=:…:</pre>
 <ol class="alpha">
 <li><b>Le niveau L0 reste ouvert aux attaquants.</b> L’ATL confine les attaques aux actions à faible enjeu ; il ne les supprime pas (voir 10.2).</li>
 <li><b>Vocabulaire des intentions.</b> Il devra évoluer sans devenir trop complexe. La granularité des paramètres n’est pas arrêtée.</li>
-<li><b>Responsabilité et anonymat.</b> L’équilibre entre les deux restera un débat politique, et pas seulement technique. La composition et le seuil des parties visées en 9.4 ne sont pas spécifiés.</li>
+<li><b>Responsabilité et anonymat.</b> L’équilibre entre les deux restera un débat politique, et pas seulement technique. La composition et le seuil des parties visées en 9.4, ainsi que le schéma vérifiable qu’elles emploient, ne sont pas spécifiés.</li>
 <li><b>Modèles exécutés localement.</b> Les modèles à poids ouverts exécutés localement compliquent l’attestation du modèle ; l’ATL s’appuie donc sur l’opérateur et sur le mandant plutôt que sur le modèle.</li>
 <li><b>Visions divergentes d’Internet.</b> L’adoption par des pays aux visions divergentes n’est pas garantie ; d’où le choix d’ancres multiples et d’une utilité dès le premier adoptant.</li>
-<li><b>Profil du jeton de mandat.</b> Le format concret du mandat et de sa chaîne de dérivation n’est pas spécifié. Parmi les candidats figurent les jetons signés à autorisations détaillées [B4] et les justificatifs atténuables [B19].</li>
+<li><b>Codage compact.</b> Les jetons sont des jetons web JSON. Un codage des mêmes revendications en CBOR, signé avec COSE [B32], serait plus petit ; la question d’en spécifier un est ouverte.</li>
 <li><b>Suite de preuves pour le mandant.</b> Le schéma de divulgation sélective de 9.2 et la méthode de vérification d’une personne sans création d’un registre central ne sont pas spécifiés.</li>
 <li><b>Équité du coût d’abus.</b> Les dépôts et la preuve de travail pèsent inégalement sur les participants disposant de moins de ressources ; les seuils et les exemptions restent à étudier.</li>
-<li><b>Agilité cryptographique.</b> La migration vers des algorithmes de signature post-quantiques n’est pas traitée.</li>
-<li><b>Articulation avec les travaux connexes.</b> Un alignement est nécessaire avec les travaux sur l’attestation à distance [B7], les jetons anonymes [B8], la preuve de possession [B5] et le management des systèmes d’IA [B13], [B15], [B16].</li>
+<li><b>Agilité cryptographique.</b> Un seul algorithme de signature est spécifié. La migration vers des algorithmes de signature post-quantiques n’est pas traitée.</li>
+<li><b>Restitution d’un usage.</b> Une action acceptée qui échoue ensuite a consommé le mandat. La question de savoir si, et comment, une partie utilisatrice restitue l’usage, et comment les nouvelles tentatives d’une même action sont reconnues, n’est pas spécifiée.</li>
+<li><b>Format de la liste de révocation.</b> Les exigences de 5.2 sont énoncées ; un format est cité en exemple, aucun n’est imposé.</li>
+<li><b>Reçus et services de transparence.</b> La question de savoir si les reçus doivent prendre la forme spécifiée pour les services de transparence [B26], [B31] est ouverte.</li>
+<li><b>Trafic automatisé signé.</b> L’acceptation en L1 de signatures produites selon [B28] est décrite en 7.3 sans profil complet, et ces travaux sont encore en cours.</li>
+<li><b>Liaison à MCP.</b> La liaison de l’Annexe G est provisoire et n’a pas été mise en œuvre.</li>
+<li><b>Engagement relatif aux brevets.</b> Il n’est pas en vigueur (voir l’Avertissement).</li>
 </ol>
 
-<h2 class="annex" data-toc="Annexe E (informative) — Correspondance avec la version 0.1"><span>Annexe E</span><span>(informative)</span><span>Correspondance avec la version 0.1</span></h2>
-<div class="cap">Tableau E.1 — Correspondance des sections</div>
+<h2 class="annex" data-toc="Annexe E (informative) — Modifications par rapport au Projet 0.2"><span>Annexe E</span><span>(informative)</span><span>Modifications par rapport au Projet 0.2</span></h2>
+<p>Le Tableau E.1 énumère les modifications. Le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2 : le membre de version, la forme des jetons et plusieurs membres de l’en-tête diffèrent.</p>
+<div class="cap">Tableau E.1 — Modifications par rapport au Projet 0.2</div>
 <table class="t">
-<tr><th style="width:36%">Version 0.1</th><th style="width:22%">Présente version</th><th>Nature de la modification</th></tr>
-<tr><td>1 Résumé</td><td>Résumé, Introduction</td><td>Réécrit.</td></tr>
-<tr><td>2 Le problème à résoudre</td><td>Introduction</td><td>Inchangé sur le fond.</td></tr>
-<tr><td>3 Principes d’acceptation universelle</td><td>4.4</td><td>Numérotés P1 à P8.</td></tr>
-<tr><td>4 Architecture : les cinq composants</td><td>Article 5</td><td>Reformulé en exigences ; termes du mandat, règles de dérivation et empreintes salées ajoutés.</td></tr>
-<tr><td>5 L’en-tête ATL</td><td>Article 6</td><td>Liaison à HTTP spécifiée ; nonce, horodatage et signature reportés sur les paramètres de la RFC 9421.</td></tr>
-<tr><td>6 Niveaux de confiance</td><td>Article 7</td><td>Tableau corrigé ; niveaux revendiqué et effectif distingués.</td></tr>
-<tr><td>7 Déroulement d’une transaction</td><td>Article 8, Annexe A</td><td>Procédure rendue normative ; exemple conservé en annexe.</td></tr>
-<tr><td>8 Vie privée et libertés</td><td>Article 9</td><td>Reformulé en exigences.</td></tr>
-<tr><td>9 Menaces et réponses</td><td>Article 10</td><td>Cinq menaces et un paragraphe sur les risques résiduels ajoutés.</td></tr>
-<tr><td>10 Gouvernance</td><td>Article 12</td><td>Inchangé sur le fond.</td></tr>
-<tr><td>11 Feuille de route d’adoption</td><td>Annexe C</td><td>Inchangé sur le fond.</td></tr>
-<tr><td>12 Limites et questions ouvertes</td><td>10.2, Annexe D</td><td>Cinq questions ouvertes ajoutées.</td></tr>
-<tr><td>—</td><td>Articles 1, 2, 3, 11 ; Annexes B et F</td><td>Nouveau.</td></tr>
+<tr><th style="width:15%">Article</th><th style="width:42%">Projet 0.2</th><th>Projet 0.3</th></tr>
+<tr><td>2</td><td>Justificatifs vérifiables normatifs.</td><td>JWT, JWS, empreinte de JWK, sémantique de preuve de possession et EdDSA dans JOSE normatifs ; justificatifs vérifiables informatifs.</td></tr>
+<tr><td>5.2</td><td>Toute méthode DID ; identifiant stable pendant le déploiement ; révocation dans un registre, forme non précisée.</td><td>Méthodes auto-certifiantes seulement ; identifiant propre à chaque partie utilisatrice pour un agent personnel ; révocation sous forme de liste pouvant être mise en cache, avec un comportement défini lorsqu’elle est indisponible ; aucune connexion vers une adresse tirée de la requête.</td></tr>
+<tr><td>5.3</td><td>Mandat lié à l’identifiant de l’agent ; plusieurs parties utilisatrices admises ; aucun plafond au nombre d’usages.</td><td>Mandat lié à l’empreinte de la clé ; exactement une partie utilisatrice ; identifiant et mode d’usage ; consommation enregistrée de façon atomique, sur toute la chaîne.</td></tr>
+<tr><td>5.4</td><td>Verbes du registre seulement.</td><td>Verbes du registre, ou opérations de la partie utilisatrice ; conditions b) et c) vérifiées par l’application.</td></tr>
+<tr><td>5.5</td><td>Chaîne : un seul enregistrement précédent.</td><td>Graphe : plusieurs enregistrements précédents.</td></tr>
+<tr><td>5.7</td><td>Format des jetons ouvert.</td><td>Jetons web JSON typés.</td></tr>
+<tr><td>6.1, 6.2</td><td>Aucune limite de taille ; jetons en séquences d’octets ; attestation de l’opérateur toujours dans la requête.</td><td>Budget de taille ; jetons en chaînes ; attestation de l’opérateur dans la requête ou par empreinte ; provenance sous forme de liste.</td></tr>
+<tr><td>6.3</td><td>Adresse signée, sans règle pour les intermédiaires.</td><td>Adresse tirée de la configuration propre de la partie utilisatrice ; clé d’idempotence couverte lorsqu’elle est présente.</td></tr>
+<tr><td>6.4</td><td>Nonce toujours enregistré.</td><td>Exception pour les requêtes sûres en L1 d’au plus 60 s ; protection contre le rejeu distinguée de la consommation du mandat.</td></tr>
+<tr><td>7.3</td><td>—</td><td>Le trafic automatisé signé peut être accepté en L1.</td></tr>
+<tr><td>8.1</td><td>Neuf étapes.</td><td>Dix étapes ; consommation en dernier ; parts de la bordure et de l’application distinguées.</td></tr>
+<tr><td>8.3</td><td>Reçu pour toute requête à partir de L2.</td><td>Reçu pour ce qui est accepté ou suspendu ; aucun pour les refus par défaut.</td></tr>
+<tr><td>9.3, 9.4</td><td>Identifiants du mandant propres à chaque service ; simple partage de secret.</td><td>Impossibilité de rapprochement pour tout ce qu’une requête divulgue ; parts vérifiables par la partie utilisatrice.</td></tr>
+<tr><td>10</td><td>Douze menaces.</td><td>Dix-huit menaces.</td></tr>
+<tr><td>Annexe B</td><td>Dix intentions.</td><td>Quatorze intentions.</td></tr>
+<tr><td>Annexe G</td><td>—</td><td>Nouvelle : travaux connexes ; liaison provisoire à MCP.</td></tr>
 </table>
 
 <h2 class="annex" data-toc="Annexe F (informative) — Intégration à la pile réseau"><span>Annexe F</span><span>(informative)</span><span>Intégration à la pile réseau</span></h2>
@@ -455,20 +555,58 @@ Signature: atl=:…:</pre>
 <div class="cap">Tableau F.1 — Rôle de chaque couche dans un échange ATL</div>
 <table class="t">
 <tr><th style="width:23%">Couche</th><th>Rôle dans un échange ATL</th><th style="width:24%">Modifiée par l’ATL</th></tr>
-<tr><td>8 — Confiance des agents</td><td>Côté agent, construit l’en-tête et signe la requête. Côté partie utilisatrice, vérifie, décide et émet le reçu.</td><td>Définie par le présent document</td></tr>
+<tr><td>8 — Confiance des agents</td><td>Côté agent, construit l’en-tête et signe la requête. Côté partie utilisatrice, vérifie, enregistre l’usage du mandat, décide et émet le reçu.</td><td>Définie par le présent document</td></tr>
 <tr><td>7 — Application</td><td>Transporte les champs <code>Agent-Trust</code>, <code>Signature-Input</code>, <code>Signature</code> et <code>Content-Digest</code> dans la requête, ainsi que <code>Agent-Trust-Required</code> et <code>Agent-Trust-Receipt</code> dans la réponse.</td><td>Champs ajoutés ; le protocole lui-même est inchangé</td></tr>
 <tr><td>6 et 5 — Présentation, session</td><td>Codage et chiffrement de l’échange, par exemple par TLS.</td><td>Non</td></tr>
 <tr><td>4 — Transport</td><td>Acheminement du message, par exemple par TCP ou QUIC.</td><td>Non</td></tr>
 <tr><td>3 à 1 — Réseau, liaison de données, physique</td><td>Routage et transmission.</td><td>Non</td></tr>
 </table>
 <h4>F.2 Points d’intégration</h4>
-<p>Il existe deux points d’intégration (voir Figure F.1). Côté agent, la fonction ATL est la dernière étape avant l’envoi de la requête par le client HTTP : elle reçoit la requête que l’agent entend émettre et la rend augmentée des champs de l’Article 6. Côté partie utilisatrice, la fonction ATL s’exécute après l’analyse de la requête par le serveur web et avant le traitement de l’application : elle applique la procédure de l’Article 8 et laisse passer la requête, la suspend ou la refuse. La partie utilisatrice fournit deux éléments que l’ATL ne peut pas fournir à sa place : sa politique (voir 7.2) et sa propre qualification de l’action demandée (voir 5.4 b)).</p>
+<p>Côté agent, la fonction ATL est la dernière étape avant l’envoi de la requête par le client HTTP : elle reçoit la requête que l’agent entend émettre et la rend augmentée des champs de l’Article 6 (voir Figure F.1).</p>
+<p>Côté partie utilisatrice, deux points sont possibles, qui ne font pas le même travail :</p>
+<ol class="alpha">
+<li><b>en bordure</b>, avant l’application : les étapes 1 à 5 de 8.1. Un vérificateur placé là connaît la méthode et l’adresse, mais non ce que fait la requête. Il peut établir le niveau L1, refuser ce qui est mal formé, expiré ou révoqué, et transmettre le résultat. Il ne peut pas vérifier un mandat au regard d’une action qu’il ne comprend pas ;</li>
+<li><b>dans l’application ou l’outil</b>, une fois la requête analysée : les étapes 6 à 10. C’est là seulement que l’on sait qu’une requête est un paiement et quel champ en porte le montant, y compris lorsque toutes les requêtes vont à une même adresse, comme avec GraphQL ou MCP.</li>
+</ol>
+<p>Une partie utilisatrice peut exécuter les dix étapes dans l’application. Elle ne doit pas exécuter les étapes 6 à 10 en un point qui ne peut pas qualifier l’action (voir 5.4). La partie utilisatrice fournit ce que l’ATL ne peut pas fournir à sa place : sa politique (voir 7.2), sa propre qualification de l’action, et le registre de l’usage des mandats.</p>
 <figure>{{FIG:path}}<figcaption>Figure F.1 — Parcours d’une requête et points d’intégration</figcaption></figure>
 <h4>F.3 Intermédiaires et sécurité du transport</h4>
-<p>Les serveurs mandataires, les répartiteurs de charge, les réseaux de diffusion de contenu et les points de terminaison TLS ne nécessitent aucune modification. Un intermédiaire qui altère la méthode, l’URI cible, le contenu ou les champs ATL invalide la signature, et la requête est alors refusée (voir 7.3). Une partie utilisatrice placée derrière un tel intermédiaire vérifie la signature par rapport à l’URI cible telle que l’agent l’a adressée, qui peut différer de l’adresse à laquelle la requête parvient finalement.</p>
+<p>Les serveurs mandataires, les répartiteurs de charge, les réseaux de diffusion de contenu et les points de terminaison TLS ne nécessitent aucune modification, à une condition : la partie utilisatrice vérifie la signature par rapport à son adresse publique, tirée de sa propre configuration (voir 6.3), et non par rapport à l’adresse à laquelle son serveur d’arrière-plan reçoit la requête, que de tels intermédiaires modifient couramment. Un intermédiaire qui altère la méthode, le contenu ou les champs ATL invalide la signature, et la requête est alors refusée (voir 7.3).</p>
 <p>L’ATL et la sécurité du transport sont complémentaires. La sécurité du transport protège chaque tronçon et assure la confidentialité. La signature ATL protège les composants couverts de l’agent à la partie utilisatrice, à travers tous les tronçons, et n’assure aucune confidentialité : l’en-tête voyage en clair dans le message HTTP.</p>
 <h4>F.4 Autres protocoles d’application</h4>
-<p>Le même positionnement vaut pour tout protocole d’application auquel l’ATL est lié (voir 6.6) : la fonction ATL se situe entre la logique de l’agent ou du service et le protocole qui transporte le message.</p>
+<p>Le même positionnement vaut pour tout protocole d’application auquel l’ATL est lié (voir 6.6 et Annexe G) : la fonction ATL se situe entre la logique de l’agent ou du service et le protocole qui transporte le message.</p>
+
+<h2 class="annex" data-toc="Annexe G (informative) — Travaux connexes et liaison provisoire à MCP"><span>Annexe G</span><span>(informative)</span><span>Travaux connexes et liaison provisoire à MCP</span></h2>
+<h4>G.1 Travaux connexes</h4>
+<p>Plusieurs spécifications traitent des parties du même problème. L’ATL est conçu pour se composer avec elles. Le Tableau G.1 indique la relation telle qu’elle est comprise à la date du présent projet ; plusieurs de ces documents sont des travaux en cours et peuvent avoir changé.</p>
+<div class="cap">Tableau G.1 — Relation avec les spécifications connexes</div>
+<table class="t">
+<tr><th style="width:27%">Travaux</th><th style="width:33%">Ce qu’ils traitent</th><th>Relation avec l’ATL</th></tr>
+<tr><td>Trafic automatisé signé à l’IETF [B28]</td><td>Le logiciel de quel opérateur a envoyé une requête, au moyen des signatures de messages HTTP.</td><td>Couvre le niveau L1. L’ATL peut accepter une telle signature en L1 (voir 7.3) et ajoute, au-dessus, le mandat, l’intention et le reçu, que ces travaux laissent hors de leur champ.</td></tr>
+<tr><td>Identité des charges de travail d’IA à l’IETF [B29]</td><td>Les justificatifs des agents en tant que charges de travail, au sein des organisations et entre elles, composés à partir de normes existantes.</td><td>Complémentaire. Ces travaux concernent les agents propres à une organisation ; l’ATL concerne un agent qui agit auprès d’un tiers pour le compte d’une personne.</td></tr>
+<tr><td>Délégation atténuée pour les agents [B30]</td><td>Une délégation qui se resserre à chaque saut, portée dans un champ HTTP.</td><td>Recouvre 5.3. Il convient de rechercher la convergence avant que l’un ou l’autre ne soit définitif.</td></tr>
+<tr><td>Services de transparence [B26] et leur profil pour les actions d’agents [B31]</td><td>Énoncés signés, enregistrement et reçus d’inclusion.</td><td>Forme candidate pour les reçus et les journaux de 5.5 et 8.3 (voir Annexe D).</td></tr>
+<tr><td>Divulgation sélective pour les JWT [B25]</td><td>Divulguer certaines revendications d’un jeton et pas d’autres.</td><td>Candidate pour la preuve de 9.2. Elle ne donne pas, à elle seule, l’impossibilité de rapprochement.</td></tr>
+<tr><td>Autorisation dans MCP [B20]</td><td>L’accès d’un client à un serveur d’outils, par OAuth.</td><td>Complémentaire. Elle autorise le client ; l’ATL porte le mandat de la personne et les limites de l’action.</td></tr>
+<tr><td>Attestation à distance [B7] et jetons anonymes [B8]</td><td>Des éléments de preuve sur le logiciel qui s’exécute, et des jetons qui prouvent une propriété sans identifier leur porteur.</td><td>Candidats pour l’attestation de l’environnement d’un agent et pour la preuve de 9.2.</td></tr>
+<tr><td>Management et réglementation des systèmes d’IA [B13], [B15], [B16]</td><td>La manière dont une organisation gouverne les systèmes d’IA qu’elle exploite.</td><td>Contexte de l’audit exigé en L4 (voir Tableau 3). L’ATL enregistre des actions ; il n’évalue pas un système.</td></tr>
+<tr><td>Protocoles des réseaux de paiement pour les agents</td><td>Mandats et signatures pour les paiements par carte.</td><td>L’ATL ne les remplace pas pour les paiements par carte. Il traite les actions hors paiement, selon les mêmes principes.</td></tr>
+</table>
+<h4>G.2 Liaison provisoire à MCP</h4>
+<p>Le présent paragraphe est provisoire. Il n’a pas été mis en œuvre et il est donné pour recueillir des observations.</p>
+<p>Dans un appel d’outil du Model Context Protocol, les informations ATL sont portées dans le champ <code>_meta</code> des paramètres, sous la clé <code>agentTrust</code>, sous la forme d’un objet JSON comportant les membres suivants : <code>atlVersion</code>, <code>agentId</code>, <code>operator</code> ou <code>operatorDigest</code>, <code>principal</code>, <code>mandate</code>, <code>intent</code>, <code>provenance</code>, <code>trustLevel</code>, <code>created</code>, <code>expires</code>, <code>nonce</code>, <code>argumentsDigest</code> et <code>signature</code>.</p>
+<p>Le membre <code>argumentsDigest</code> est l’empreinte SHA-256 des arguments de l’appel, sérialisés comme spécifié dans la RFC 8785 [B33]. Le membre <code>signature</code> est la signature Ed25519, par la clé de l’agent, de la même sérialisation appliquée à un objet contenant la méthode, le nom de l’outil, l’origine du serveur et tous les autres membres de <code>agentTrust</code>. L’origine du serveur tient lieu de <code>@target-uri</code>, et le nom de l’outil est ce que le serveur qualifie au titre de 5.4.</p>
+<pre>{ "jsonrpc": "2.0", "id": "req-4821", "method": "tools/call",
+  "params": {
+    "name": "book_hotel_room",
+    "arguments": { "city": "Lyon", "max_rate_eur": 280, "nights": 1 },
+    "_meta": { "agentTrust": {
+      "atlVersion": "0.3", "agentId": "did:key:z6Mk…",
+      "operatorDigest": "…", "principal": "eyJ…", "mandate": "eyJ…",
+      "intent": "book", "provenance": [ "…" ], "trustLevel": 2,
+      "created": 1796115600, "expires": 1796115660, "nonce": "m9xT4LpAk7Q2",
+      "argumentsDigest": "…", "signature": "…" } } } }</pre>
+<p>La vérification est celle de l’Article 8, exécutée par le serveur d’outils, qui est le point qui sait ce que fait l’outil.</p>
 
 <h2 class="annex" data-toc="Bibliographie"><span>Bibliographie</span></h2>
 <div class="refs">
@@ -495,6 +633,16 @@ Signature: atl=:…:</pre>
 <p>[B21] C. Dwork et M. Naor, « Pricing via processing or combatting junk mail », dans <i>Advances in Cryptology — CRYPTO ’92</i>, Springer, 1993, p. 139–147.</p>
 <p>[B22] S. Goldwasser, S. Micali et C. Rackoff, « The knowledge complexity of interactive proof systems », <i>SIAM Journal on Computing</i>, vol. 18, n° 1, p. 186–208, 1989.</p>
 <p>[B23] Directives ISO/IEC, Partie 2, <i>Principes et règles de structure et de rédaction des documents ISO et IEC</i> ; IEEE Standards Association, <i>IEEE SA Standards Style Manual</i>.</p>
+<p>[B24] Recommandation du W3C, <i>Verifiable Credentials Data Model v2.0</i>, 15 mai 2025.</p>
+<p>[B25] IETF RFC 9901, <i>Selective Disclosure for JSON Web Tokens</i>, novembre 2025.</p>
+<p>[B26] IETF RFC 9943, <i>An Architecture for Trustworthy and Transparent Digital Supply Chains</i>, juin 2026.</p>
+<p>[B27] Recommandation du W3C, <i>Bitstring Status List v1.0</i>.</p>
+<p>[B28] IETF Internet-Draft draft-ietf-webbotauth-httpsig-protocol-01, <i>HTTP Message Signatures for automated traffic</i>, octobre 2026. Travail en cours.</p>
+<p>[B29] IETF Internet-Draft draft-ietf-wimse-aims-01, <i>AI Identity Management System</i>, novembre 2026. Travail en cours.</p>
+<p>[B30] IETF Internet-Draft draft-hamr-oauth-agent-delegation-04, <i>An Attenuated Delegation Profile for Automated Agents</i>, novembre 2026. Travail en cours ; contribution individuelle.</p>
+<p>[B31] IETF Internet-Draft draft-noa-scitt-ai-agent-receipt-01, <i>A SCITT Profile for AI-Agent Action Receipts</i>, août 2026. Travail en cours ; contribution individuelle.</p>
+<p>[B32] IETF RFC 8392, <i>CBOR Web Token (CWT)</i>, mai 2018 ; IETF RFC 9052, <i>CBOR Object Signing and Encryption (COSE): Structures and Process</i>, août 2022.</p>
+<p>[B33] IETF RFC 8785, <i>JSON Canonicalization Scheme (JCS)</i>, juin 2020.</p>
 </div>
 `,
 };

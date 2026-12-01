@@ -12,8 +12,11 @@ const now = Math.floor(Date.now() / 1000);
 
 // --- The hotel: a policy, a way to qualify each request, and the middleware in front of its handlers.
 let origin;
+// ONE verifier for the life of the server: it remembers which mandates have been used. A verifier built for each
+// request would forget, and a single-use mandate could then be spent again.
+let verifier;
 const server = http.createServer((req, res) => {
-  const verifier = createVerifier({
+  verifier ??= createVerifier({
     origin, identity: hotel, trustAnchors: [anchor.did], principalIssuers: [personhood.did],
     policy: { read: { minLevel: 0 }, book: { minLevel: 2 }, pay: { minLevel: 3, confirm: true } },
     classify: (r) => {
@@ -35,8 +38,8 @@ const agent = createAgent({
     [issueAnchorAttestation(anchor, { operator: operator.did, iat: now, exp: now + 3600 })]),
 });
 
-// --- Marie delegates: book a hotel, up to EUR 300, for 24 hours, with this site only, no sub-delegation.
-const mandate = issueMandate(marie, { agent: agentKey.did, scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR' }], audience: [origin], nbf: now - 60, exp: now + 86400, depth: 0 });
+// --- Marie delegates: book ONE hotel room, up to EUR 300, for 24 hours, with this site only, no sub-delegation.
+const mandate = issueMandate(marie, { agent: agentKey.did, scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR' }], audience: origin, nbf: now - 60, exp: now + 86400, depth: 0, use: 'single' });
 const principal = issuePrincipalProof(personhood, { principal: marie.did, audience: origin, exp: now + 86400 });
 const l2 = { level: 2, intent: { verb: 'book', params: { object: 'lodging' } }, mandate, principal };
 
@@ -51,10 +54,12 @@ const booking = (amount) => ({ method: 'POST', url: origin + '/reservations', he
 await run('1. Anonymous read of a public page', { method: 'GET', url: origin + '/rooms' });
 await run('2. Anonymous booking attempt', booking(28000));
 await run('3. Mandated booking, EUR 280 (limit EUR 300)', agent.signRequest(booking(28000), l2));
-await run('4. Same agent, EUR 450: above the mandate', agent.signRequest(booking(45000), l2));
-const hijacked = agent.signRequest({ ...booking(28000), url: origin + '/transfers' }, l2);
+await run('4. Same mandate again, freshly signed: its single use is spent', agent.signRequest(booking(28000), l2));
+const second = { ...l2, mandate: issueMandate(marie, { agent: agentKey.did, scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR' }], audience: origin, nbf: now - 60, exp: now + 86400, use: 'single' }) };
+await run('4b. A new mandate, EUR 450: above its limit', agent.signRequest(booking(45000), second));
+const hijacked = agent.signRequest({ ...booking(28000), url: origin + '/transfers' }, second);
 await run('5. Hijacked agent declares "book" but targets a transfer', hijacked);
-const signed = agent.signRequest(booking(28000), l2);
+const signed = agent.signRequest(booking(28000), second);
 signed.body = JSON.stringify({ amount: 1, currency: 'EUR' });
 await run('6. Body altered after signature', signed);
 server.close();

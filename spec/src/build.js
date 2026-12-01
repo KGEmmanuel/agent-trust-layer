@@ -149,7 +149,7 @@ function print(htmlFile, pdfFile) {
   execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${pdfFile}`, pathToFileURL(htmlFile).href], { stdio: 'pipe' });
 }
 
-for (const name of ['fr', 'en']) {
+for (const name of (process.argv[2] ? [process.argv[2]] : ['fr', 'en'])) {
   const doc = require(`./${name}.js`);
   const htmlFile = path.join(__dirname, `${name}.html`), pdf = path.join(OUT, doc.meta.file);
   let a = assemble(doc, null);

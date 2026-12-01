@@ -80,19 +80,24 @@ export function memoryMandateStore() {
  *   statelessL1       do not track nonces for safe L1 requests whose validity is at most 60 s (6.4)
  *   webBotAuth        { resolveKey(keyid, signatureAgent) => { publicKey, operator } | null }: accept a signature made
  *                     under the IETF Web Bot Auth drafts, from a key the relying party has registered, as level L1
- *   nonceStore, mandateStore, now, resolve   replaceable parts
+ *   operatorCache     a Map of the operator bundles already verified, by digest. Pass the same Map to every verifier of
+ *                     one relying party: a verifier that starts with an empty one accepts no operator by digest.
+ *   nonceStore, mandateStore, now, resolve   replaceable parts.
+ *
+ * Build ONE verifier per relying party and keep it. The default stores live in memory inside it: a verifier built for
+ * each request forgets which nonces and which mandates were used.
  */
 export function createVerifier(options) {
   const {
     origin, trustAnchors = [], minAnchors = 1, principalIssuers = [], policy = {}, classify,
     isRevoked = async () => false, identity = null, receiptOnRefuse = false, statelessL1 = false, webBotAuth = null,
-    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(),
+    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(), operatorCache = new Map(),
     now: clock = () => Math.floor(Date.now() / 1000), resolve = resolveDid,
   } = options;
   if (!/^https?:\/\/[^/\s]+$/.test(origin ?? '')) throw new Error('origin must be scheme://host[:port] without a path');
   if (typeof classify !== 'function') throw new Error('classify is required: the relying party qualifies each action itself (5.4 b)');
   const anchors = new Set(trustAnchors), issuers = new Set(principalIssuers);
-  const operators = new Map(); // digest (hex) -> operator bundle already verified once
+  const operators = operatorCache; // digest (hex) -> operator bundle already verified once
 
   const token = (text, type, code) => {
     let p;

@@ -4,7 +4,7 @@
 
 > Every action taken by an AI agent on a network should be able to answer four questions, verifiably and with respect for privacy: who is acting, on whose behalf, with what right, and for what purpose.
 
-**Status: discussion draft (ATL-0001, Draft 0.2, December 2026).** This is a proposal. It is not a standard, and no standards body has reviewed or approved it. A first reference implementation covers trust levels L0 to L2; it is not for production use. See [reference/](reference/README.md) and [ROADMAP.md](ROADMAP.md).
+**Status: discussion draft (ATL-0001, Draft 0.3, December 2026).** This is a proposal. It is not a standard, and no standards body has reviewed or approved it. A first reference implementation covers trust levels L0 to L2; it is not for production use. See [reference/](reference/README.md) and [ROADMAP.md](ROADMAP.md).
 
 *Version française : la spécification existe en français, voir [spec/](spec/). Les contributions en français sont les bienvenues.*
 
@@ -14,19 +14,21 @@ ATL adds one signed header to an agent's request. The header carries:
 
 | Component | Answers | Built on |
 |---|---|---|
-| Agent identity (AID) | Who is acting, and who operates it? | W3C DIDs and Verifiable Credentials |
-| Delegated mandate | On whose behalf, within what limits? | Scope-restricted, attenuable tokens |
+| Agent identity (AID) | Who is acting, and who operates it? | Self-certifying identifiers (W3C DIDs), different for each site for a personal agent |
+| Delegated mandate | On whose behalf, within what limits? | JSON Web Tokens bound to the agent's key and to one site, spendable once or up to a total |
 | Intent declaration | For what purpose? | A small registered vocabulary |
 | Provenance chain | Who authorized what? | Signed receipts, transparency logs |
 
-The request is signed with HTTP Message Signatures (RFC 9421). ATL defines no new cryptography.
+The request is signed with HTTP Message Signatures (RFC 9421). ATL defines no new cryptography, and a verifier opens no network connection to check a request.
+
+ATL is meant to sit on top of the IETF work on signed automated traffic ("Web Bot Auth"), which says which operator's software sent a request. ATL adds what that work leaves out: on whose behalf, within what limits, and a receipt. A site may accept a Web Bot Auth signature as ATL level 1.
 
 A service then decides per action which of five trust levels it requires: L0 (anonymous, today's traffic) to L4 (independently audited). Reading the public web never requires ATL.
 
 ## Read the specification
 
-- English: [spec/Layer8_Agent_Trust_Layer_Specification_D0.2_EN.pdf](spec/Layer8_Agent_Trust_Layer_Specification_D0.2_EN.pdf)
-- Français : [spec/Couche8_Agent_Trust_Layer_Specification_D0.2_FR.pdf](spec/Couche8_Agent_Trust_Layer_Specification_D0.2_FR.pdf)
+- English: [spec/Layer8_Agent_Trust_Layer_Specification_D0.3_EN.pdf](spec/Layer8_Agent_Trust_Layer_Specification_D0.3_EN.pdf)
+- Français : [spec/Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf](spec/Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf)
 
 The sources are in [spec/src/](spec/src/). To rebuild both PDFs you need Node.js, Google Chrome and `pdftotext` (Poppler):
 
@@ -40,14 +42,16 @@ Set `CHROME_PATH` if Chrome is not at the default Windows location.
 
 | Path | Content | State |
 |---|---|---|
-| `spec/` | The specification, French and English | Draft 0.2 |
+| `spec/` | The specification, French and English | Draft 0.3 |
 | `reference/verifier/` | Relying-party verifier and middleware (Node.js) | L0 to L2, experimental |
 | `reference/agent/` | Agent-side signing library (Node.js) | L0 to L2, experimental |
-| `test-vectors/` | 28 requests with the expected decision | Generated, provisional token format |
+| `test-vectors/` | 44 requests with the expected decision | Generated |
 
 ## How to take part
 
-The most useful contribution today is criticism of the draft, clause by clause. Open an issue with the "Comment on a clause" template. Annex D of the specification lists the questions the draft leaves open. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Draft 0.3 is the result of such criticism: a clause-by-clause audit of Draft 0.2 found, among other things, that a mandate could be spent many times and that the same mandate shown to several sites linked the person behind it. Annex E of the specification lists what changed.
+
+The most useful contribution today is more criticism of the draft, clause by clause. Open an issue with the "Comment on a clause" template. Annex D of the specification lists the questions the draft leaves open. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Security and privacy reviewers: see [SECURITY.md](SECURITY.md). An identity layer that is badly designed becomes a surveillance tool; objections of that kind are wanted early.
 
@@ -59,7 +63,7 @@ Cognita GRC, Inc. publishes this draft and stewards the project for now. The sta
 
 - Code: [Apache License 2.0](LICENSE).
 - Specification text and figures: [Creative Commons Attribution 4.0](licenses/CC-BY-4.0.txt).
-- Patents: see [PATENTS.md](PATENTS.md).
+- Patents: **no patent commitment is in force yet.** See [PATENTS.md](PATENTS.md).
 - Contributions: [Developer Certificate of Origin 1.1](licenses/DCO-1.1.txt); no copyright assignment.
 
 Author and editor of the draft: Guillaume Emmanuel KALDJOB, Cognita GRC, Inc.

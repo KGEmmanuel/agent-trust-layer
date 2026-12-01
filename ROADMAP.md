@@ -1,11 +1,11 @@
 # Roadmap
 
-Horizons are objectives, not forecasts. Only what is listed under "Done" exists; no milestone in the table is complete.
+Horizons are objectives, not forecasts. Only what is listed under "Done" exists.
 
 ## Done
 
-- Draft 0.2 of the specification, in French and English.
-- A first reference verifier and agent library for levels L0 to L2, with 28 test vectors (milestones M3 and M4 in part: the token format is provisional, there is no public demonstration service, and no third party has reproduced the verdicts).
+- Draft 0.3 of the specification, in French and English, correcting Draft 0.2 after a clause-by-clause audit (see Annex E of the specification).
+- A reference verifier and agent library for levels L0 to L2, with 44 test vectors (milestones M2 and M3, and M4 in part: no third party has reproduced the verdicts).
 
 ## Version 1 scope: trust levels L1 and L2 only
 
@@ -15,7 +15,7 @@ In scope:
 
 - agent identity and operator attestation (clause 5.2);
 - the header and its signature (clause 6);
-- the mandate and the intent, with a concrete token profile (clauses 5.3 and 5.4, open issue f of Annex D);
+- the mandate and the intent, as typed JSON Web Tokens (clauses 5.3, 5.4 and 5.7);
 - the verification procedure and receipts (clause 8).
 
 Deferred to later versions:
@@ -30,10 +30,12 @@ Deferred to later versions:
 | Milestone | Content | Done when |
 |---|---|---|
 | M1 | Public repository, licences settled, patent commitment reviewed by counsel | The repository is public |
-| M2 | Mandate token profile specified | Draft 0.3 published |
+| M2 | Mandate token profile specified | Done in Draft 0.3 |
 | M3 | Reference verifier (one web framework) and agent signing library | Both pass the test vectors |
 | M4 | Test vectors and a public demonstration service | A third party reproduces the verdicts |
-| M5 | Survey of related work and alignment | Published as an annex, with the differences stated |
+| M5 | Survey of related work and alignment | Annex G of Draft 0.3 states the relation; alignment itself (Web Bot Auth profile, delegation draft, transparency receipts) is not done |
+| M5b | A Python agent library and a verifier that runs at the edge (Rust or Go) | Both pass the test vectors |
+| M5c | MCP binding implemented | A tool server refuses an out-of-mandate call in a test |
 | M6 | First relying party enforcing L2 on a real action | The relying party says so publicly |
 | M7 | Internet-Draft for the HTTP binding | Submitted |
 | M8 | Two independent, interoperating implementations | Transfer to a neutral body begins (see GOVERNANCE.md) |
