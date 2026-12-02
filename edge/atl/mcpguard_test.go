@@ -132,8 +132,8 @@ func TestMCPGuard(t *testing.T) {
 }
 
 func TestClassifyByRules(t *testing.T) {
-	c := ClassifyByRules([]ToolRule{{Name: "pay", Intent: "transfer", Amount: "order.total", Currency: "=XAF"}, {Name: "book", Intent: "book", Amount: "amount", Currency: "currency"}})
-	if a := c("pay", map[string]any{"order": map[string]any{"total": json.Number("1500")}}); a.Intent != "transfer" || a.Amount == nil || *a.Amount != 1500 || a.Currency != "XAF" {
+	c := ClassifyByRules([]ToolRule{{Name: "pay", Intent: "transfer", Amount: "order.total", Currency: "=USD"}, {Name: "book", Intent: "book", Amount: "amount", Currency: "currency"}})
+	if a := c("pay", map[string]any{"order": map[string]any{"total": json.Number("1500")}}); a.Intent != "transfer" || a.Amount == nil || *a.Amount != 1500 || a.Currency != "USD" {
 		t.Errorf("pay: %+v", a)
 	}
 	if a := c("book", map[string]any{"amount": json.Number("-1"), "currency": "EUR"}); a.Amount != nil || a.Currency != "EUR" {

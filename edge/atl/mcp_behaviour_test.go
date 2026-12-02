@@ -5,11 +5,11 @@ import (
 )
 
 func transferScope(max int64) []map[string]any {
-	return []map[string]any{{"intent": "transfer", "maxAmount": max, "currency": "XAF"}}
+	return []map[string]any{{"intent": "transfer", "maxAmount": max, "currency": "USD"}}
 }
 
 func xaf(n int64) map[string]any {
-	return map[string]any{"account": "A1", "beneficiary": "B1", "amount": n, "currency": "XAF"}
+	return map[string]any{"account": "A1", "beneficiary": "B1", "amount": n, "currency": "USD"}
 }
 
 func TestToolCallBehaviour(t *testing.T) {
@@ -43,7 +43,7 @@ func TestToolCallBehaviour(t *testing.T) {
 		t.Errorf("operator by digest, unknown to a fresh verifier: %+v", d)
 	}
 
-	// Level 2: a budget of 250,000 XAF is spent across calls, and a receipt is signed for each acceptance.
+	// Level 2: a budget of $2,500.00 (250,000 cents) is spent across calls, and a receipt is signed for each acceptance.
 	budget := k.mandate("m-budget", "budget", transferScope(250000))
 	d := vr.VerifyToolCall(k.call(t, "5", "transfer", xaf(150000), 2, "transfer", budget, "n5", false))
 	if d.Decision != "accept" || d.Level != 2 || d.Receipt == "" {
