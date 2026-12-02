@@ -4,7 +4,7 @@
 
 > Every action taken by an AI agent on a network should be able to answer four questions, verifiably and with respect for privacy: who is acting, on whose behalf, with what right, and for what purpose.
 
-**Status: discussion draft (ATL-0001, Draft 0.3, December 2026).** This is a proposal. It is not a standard, and no standards body has reviewed or approved it. A first reference implementation covers trust levels L0 to L2; it is not for production use. See [reference/](reference/README.md) and [ROADMAP.md](ROADMAP.md).
+**Status: discussion draft (ATL-0001, Draft 0.4, December 2026).** This is a proposal. It is not a standard, and no standards body has reviewed or approved it. A first reference implementation covers trust levels L0 to L2; it is not for production use. See [reference/](reference/README.md) and [ROADMAP.md](ROADMAP.md).
 
 *Version française : la spécification existe en français, voir [spec/](spec/). Les contributions en français sont les bienvenues.*
 
@@ -27,8 +27,10 @@ A service then decides per action which of five trust levels it requires: L0 (an
 
 ## Read the specification
 
-- English: [spec/Layer8_Agent_Trust_Layer_Specification_D0.3_EN.pdf](spec/Layer8_Agent_Trust_Layer_Specification_D0.3_EN.pdf)
-- Français : [spec/Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf](spec/Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf)
+- English: [spec/Layer8_Agent_Trust_Layer_Specification_D0.4_EN.pdf](spec/Layer8_Agent_Trust_Layer_Specification_D0.4_EN.pdf)
+- Français : [spec/Couche8_Agent_Trust_Layer_Specification_D0.4_FR.pdf](spec/Couche8_Agent_Trust_Layer_Specification_D0.4_FR.pdf)
+
+Draft 0.4 adds one term to the mandate, the payees an intent may benefit (such as the accounts a transfer may reach), and the rule that a relying party refuses a mandate carrying a term it does not implement. The header is unchanged and keeps its version member "0.3". Draft 0.3 remains in `spec/` for reference.
 
 The sources are in [spec/src/](spec/src/). To rebuild both PDFs you need Node.js, Google Chrome and `pdftotext` (Poppler):
 
@@ -42,7 +44,7 @@ Set `CHROME_PATH` if Chrome is not at the default Windows location.
 
 | Path | Content | State |
 |---|---|---|
-| `spec/` | The specification, French and English | Draft 0.3 |
+| `spec/` | The specification, French and English | Draft 0.4 |
 | `reference/verifier/` | Relying-party verifier and middleware (Node.js) | L0 to L2, experimental |
 | `reference/agent/` | Agent-side signing library (Node.js), HTTP and MCP tool calls | L0 to L2, experimental |
 | `python/` | Agent-side library in Python: HTTP (with `httpx`) and MCP tool calls | L0 to L2, experimental; not on PyPI |

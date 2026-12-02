@@ -33,6 +33,11 @@ const refuse = (code, detail) => { throw new Refusal(code, detail); };
 const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === 'string' && s.length > 0;
 const USE_RANK = { single: 0, budget: 1, repeat: 2 };
+/** The terms a scope entry may carry (5.3). Draft 0.4 adds `payees`. A mandate with any other term is refused. */
+export const SCOPE_TERMS = ['intent', 'maxAmount', 'currency', 'payees'];
+export const MAX_PAYEES = 16;
+/** `payees`, when present: 1 to MAX_PAYEES distinct non-empty strings of at most 256 characters, compared exactly (5.3). */
+const payeesOk = (p) => p === undefined || (Array.isArray(p) && p.length > 0 && p.length <= MAX_PAYEES && p.every((x) => isStr(x) && x.length <= 256) && new Set(p).size === p.length);
 const B64U = /^[A-Za-z0-9_-]+$/;
 
 /** Remembers accepted nonces until the signature that carried them expires. Replace it with a shared store when there are several processes. */
@@ -82,7 +87,8 @@ export function memoryMandateStore() {
  *   minAnchors        number of distinct accepted anchors an operator needs (default 1; 7.3 recommends 2 at L3 and above)
  *   principalIssuers  DIDs of the services whose principal proofs this relying party accepts
  *   policy            { [intent]: { minLevel, confirm?, limits? }, '*': fallback }  (7.2)
- *   classify          (request) => { intent, amount?, currency? }: how the relying party ITSELF qualifies the action (5.4 b).
+ *   classify          (request) => { intent, amount?, currency?, payee? }: how the relying party ITSELF qualifies the action (5.4 b).
+ *                     `payee` is the beneficiary in the exact form the relying party publishes, compared with a mandate's `payees`.
  *                     For a tool call it receives { kind: 'mcp', name, arguments, message }.
  *   isRevoked         async (did) => boolean, answered from the relying party's own cached status list (5.2)
  *   identity          this relying party's key, to sign receipts (8.3); without it no receipt is issued
@@ -138,7 +144,9 @@ export function createVerifier(options) {
     const m = token(text, TYPES.mandate, 'mandate-invalid');
     const shapeOk = isStr(m.sub) && isStr(m.cnf?.jkt) && isStr(m.aud) && isStr(m.jti) && USES.includes(m.use)
       && Array.isArray(m.scope) && m.scope.length > 0
-      && m.scope.every((s) => s && isStr(s.intent) && (s.maxAmount == null || (isInt(s.maxAmount) && s.maxAmount >= 0 && isStr(s.currency))))
+      && m.scope.every((s) => s && isStr(s.intent) && (s.maxAmount == null || (isInt(s.maxAmount) && s.maxAmount >= 0 && isStr(s.currency))) && payeesOk(s.payees)
+        // A term this verifier does not implement could be a limit it would silently ignore: the mandate is refused (5.3).
+        && Object.keys(s).every((k) => SCOPE_TERMS.includes(k)))
       && isInt(m.nbf) && isInt(m.exp) && isInt(m.depth ?? 0) && (m.depth ?? 0) >= 0;
     if (!shapeOk) refuse('mandate-invalid', 'missing or malformed term');
     m.depth ??= 0;
@@ -154,6 +162,7 @@ export function createVerifier(options) {
       const p = parent.scope.find((x) => x.intent === s.intent);
       if (!p) refuse('mandate-widened', `intent ${s.intent}`);
       if (p.maxAmount != null && (s.maxAmount == null || s.maxAmount > p.maxAmount || s.currency !== p.currency)) refuse('mandate-widened', `limit of ${s.intent}`);
+      if (p.payees != null && (s.payees == null || s.payees.some((x) => !p.payees.includes(x)))) refuse('mandate-widened', `payees of ${s.intent}`);
     }
     return [...chain, { ...m, principal: parent.principal }];
   }
@@ -213,6 +222,10 @@ export function createVerifier(options) {
     if (entry.maxAmount != null) { // 5.4 c
       if (!isInt(action.amount) || action.amount < 0) refuse('limit-unverifiable', 'the mandate sets a limit and the action has no amount');
       if (action.currency !== entry.currency || action.amount > entry.maxAmount) refuse('limit-exceeded');
+    }
+    if (entry.payees != null) { // 5.4 c: the payee, as the relying party itself qualifies it, is one the principal named
+      if (!isStr(action.payee) || action.payee === '') refuse('limit-unverifiable', 'the mandate names payees and the action has none');
+      if (!entry.payees.includes(action.payee)) refuse('payee-not-allowed');
     }
     // What accepting this action will consume, on every mandate of the chain (5.3).
     ctx.consumption = chain.map((x) => ({ jti: x.jti, use: x.use, intent: m.intent, amount: action.amount ?? 0, max: x.scope.find((y) => y.intent === m.intent)?.maxAmount ?? null, exp: x.exp }));

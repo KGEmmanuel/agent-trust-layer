@@ -1,6 +1,6 @@
 # agent-trust-layer (Python)
 
-The agent side of draft ATL-0001/D0.3: sign HTTP requests and MCP tool calls, and issue the tokens an agent carries (operator attestations, mandates). Python 3.10 or later; one dependency, `cryptography`; `httpx` optional.
+The agent side of draft ATL-0001/D0.4: sign HTTP requests and MCP tool calls, and issue the tokens an agent carries (operator attestations, mandates). Python 3.10 or later; one dependency, `cryptography`; `httpx` optional.
 
 **Experimental, not for production use.** It is checked against the JavaScript reference's published vectors (same identifiers, same canonical JSON, same signature bases), and its output is accepted by the JavaScript verifier and the Go edge verifier (`../interop/run.mjs`). No one outside the project has reviewed it. It is not published on PyPI.
 

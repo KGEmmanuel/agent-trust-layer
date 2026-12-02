@@ -9,9 +9,11 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf16"
 )
 
 // The binding of ATL to Model Context Protocol tool calls (specification, Annex G), with all ten steps of clause 8.1:
@@ -40,7 +42,15 @@ type Action struct {
 	Intent   string
 	Amount   *int64
 	Currency string
+	Payee    string // the beneficiary, in the exact form the relying party publishes; "" when the action has none (5.4 c)
 }
+
+// scopeTerms are the terms a scope entry may carry (5.3). Draft 0.4 adds payees. A mandate with any other term is
+// refused: a limit this verifier does not implement would otherwise be silently ignored.
+var scopeTerms = map[string]bool{"intent": true, "maxAmount": true, "currency": true, "payees": true}
+
+// MaxPayees is the most payees one scope entry may name.
+const MaxPayees = 16
 
 // Consumption is what accepting an action spends on one mandate of a derivation chain (5.3).
 type Consumption struct {
@@ -520,6 +530,14 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 			return refuse("limit-exceeded", "")
 		}
 	}
+	if entry.payees != nil { // 5.4 c: the payee, as the relying party qualifies it, is one the principal named
+		if action.Payee == "" {
+			return refuse("limit-unverifiable", "the mandate names payees and the action has none")
+		}
+		if !slices.Contains(entry.payees, action.Payee) {
+			return refuse("payee-not-allowed", "")
+		}
+	}
 	// What accepting this action will consume, on every mandate of the chain (5.3).
 	var amount int64
 	if action.Amount != nil {
@@ -550,6 +568,24 @@ func (t *ToolVerifier) token(text, typ, code string) (map[string]any, error) {
 type scopeEntry struct {
 	intent, currency string
 	max              *int64
+	payees           []string // nil when the entry names no payee
+}
+
+// parsePayees reads a scope entry's payees: 1 to MaxPayees distinct non-empty strings of at most 256 characters.
+func parsePayees(v any) ([]string, bool) {
+	list, ok := v.([]any)
+	if !ok || len(list) == 0 || len(list) > MaxPayees {
+		return nil, false
+	}
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		s, ok := x.(string)
+		if !ok || s == "" || len(utf16.Encode([]rune(s))) > 256 || slices.Contains(out, s) {
+			return nil, false
+		}
+		out = append(out, s)
+	}
+	return out, true
 }
 
 type mandate struct {
@@ -606,7 +642,17 @@ func (t *ToolVerifier) mandateChain(text string, now int64, n int) ([]*mandate, 
 		if so == nil || !ok {
 			return nil, bad
 		}
+		for k := range so {
+			if !scopeTerms[k] {
+				return nil, bad
+			}
+		}
 		e := scopeEntry{intent: intent}
+		if p, present := so["payees"]; present {
+			if e.payees, ok = parsePayees(p); !ok {
+				return nil, bad
+			}
+		}
 		if mx, present := so["maxAmount"]; present && mx != nil {
 			v, okI := intClaim(mx)
 			cur, okC := nonEmpty(so["currency"])
@@ -667,6 +713,9 @@ func (t *ToolVerifier) mandateChain(text string, now int64, n int) ([]*mandate, 
 		}
 		if p.max != nil && (s.max == nil || *s.max > *p.max || s.currency != p.currency) {
 			return nil, refuse("mandate-widened", "limit of "+s.intent)
+		}
+		if p.payees != nil && (s.payees == nil || slices.ContainsFunc(s.payees, func(x string) bool { return !slices.Contains(p.payees, x) })) {
+			return nil, refuse("mandate-widened", "payees of "+s.intent)
 		}
 	}
 	m.principal = parent.principal

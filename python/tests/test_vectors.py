@@ -115,3 +115,23 @@ def test_own_signatures_round_trip():
         agent.sign_request("POST", "https://hotel.example/x", level=2, now=100)
     with pytest.raises(ValueError):
         agent.sign_tool_call("https://hotel.example/mcp", "t")
+
+
+def test_mandates_with_payees_are_issued_and_malformed_scopes_are_not():
+    """Draft 0.4: a scope entry may name payees. The issuer refuses what a verifier would refuse, so a principal never
+    signs a mandate that every relying party will reject."""
+    from atl.issue import mandate
+    principal, agent = test_identity("principal"), test_identity("agent")
+    base = dict(agent=agent.did, audience="https://bank.example", nbf=1, exp=2)
+    token = mandate(principal, scope=[{"intent": "transfer", "maxAmount": 250000, "currency": "USD", "payees": ["acct:ACME-001", "acct:ACME-002"]}], **base)
+    claims = verify_token(token)
+    assert claims["scope"][0]["payees"] == ["acct:ACME-001", "acct:ACME-002"]
+    for bad in ([{"intent": "transfer", "payees": []}], [{"intent": "transfer", "payees": ["a", "a"]}], [{"intent": "transfer", "payees": ["x" * 257]}],
+                [{"intent": "transfer", "weekdaysOnly": True}], [{"intent": "transfer", "maxAmount": 10}], []):
+        with pytest.raises(ValueError):
+            mandate(principal, scope=bad, **base)
+
+
+def test_payee_vectors_are_published():
+    names = {v["name"] for v in http["vectors"]} | {v["name"] for v in mcp["vectors"]}
+    assert {"payee-allowed", "payee-not-allowed", "payee-unverifiable", "mandate-unknown-term", "derived-widened-payees", "mcp-payee-not-allowed"} <= names

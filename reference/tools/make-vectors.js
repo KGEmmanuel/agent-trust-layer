@@ -124,8 +124,23 @@ export function buildVectors() {
   const misbound = createAgent({ identity: s.id.agent, operator: operatorBundle(misboundAtt, [issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: NOW - DAY, exp: NOW + 30 * DAY })]) });
   add('operator-misbound', 'An operator attestation naming this agent but bound to another key', sign_(misbound, { method: 'GET', url: ORIGIN + '/search' }, { level: 1 }, 'misbound'), { intent: 'search' }, { decision: 'refuse', reason: 'operator-invalid' });
 
+  // Draft 0.4: a mandate may name the payees an intent may benefit; the relying party qualifies the payee itself (5.3, 5.4 c).
+  const HOTEL = 'payee:hotel-lyon-centre', OTHER = 'payee:hotel-other';
+  const toPayees = (payees, extra = {}) => s.mandate({ scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR', payees, ...extra }] });
+  l2v('payee-allowed', 'The payee is one the mandate names', { mandate: toPayees([HOTEL]) }, { ...book, payee: HOTEL }, { decision: 'accept', level: 2 });
+  l2v('payee-not-allowed', 'The payee is not one the mandate names', { mandate: toPayees([HOTEL]) }, { ...book, payee: OTHER }, { decision: 'refuse', reason: 'payee-not-allowed' });
+  l2v('payee-unverifiable', 'The mandate names payees and the relying party cannot tell the payee of the action', { mandate: toPayees([HOTEL]) }, book, { decision: 'refuse', reason: 'limit-unverifiable' });
+  l2v('payee-not-required', 'A mandate without payees accepts any payee', {}, { ...book, payee: OTHER }, { decision: 'accept', level: 2 });
+  l2v('mandate-unknown-term', 'A scope term this verifier does not implement: refused, not ignored', { mandate: toPayees(undefined, { weekdaysOnly: true }) }, book, { decision: 'refuse', reason: 'mandate-invalid' });
+  l2v('payees-malformed', 'Payees given twice the same, so the list is malformed', { mandate: toPayees([HOTEL, HOTEL]) }, { ...book, payee: HOTEL }, { decision: 'refuse', reason: 'mandate-invalid' });
+
   const parent = s.mandate({ depth: 1 });
   const sub = { intent: 'book', amount: 18000, currency: 'EUR' };
+  const payParent = s.mandate({ depth: 1, scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR', payees: [HOTEL, OTHER] }] });
+  const subScope = (payees) => ({ scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR', ...(payees ? { payees } : {}) }] });
+  l2v('derived-narrower-payees', 'A derived mandate keeps one of its parent\'s two payees', { mandate: s.derived(payParent, subScope([HOTEL])) }, { ...sub, payee: HOTEL }, { decision: 'accept', level: 2 }, s.subAgent);
+  l2v('derived-widened-payees', 'A derived mandate adds a payee its parent does not name', { mandate: s.derived(payParent, subScope([HOTEL, 'payee:elsewhere'])) }, { ...sub, payee: HOTEL }, { decision: 'refuse', reason: 'mandate-widened' }, s.subAgent);
+  l2v('derived-dropped-payees', 'A derived mandate drops its parent\'s payees, which would allow any', { mandate: s.derived(payParent, subScope(null)) }, { ...sub, payee: HOTEL }, { decision: 'refuse', reason: 'mandate-widened' }, s.subAgent);
   l2v('derived-ok', 'Sub-agent with a narrower derived mandate', { mandate: s.derived(parent) }, sub, { decision: 'accept', level: 2 }, s.subAgent);
   l2v('derived-widened-limit', 'Derived mandate raises the limit of its parent', { mandate: s.derived(parent, { scope: [{ intent: 'book', maxAmount: 90000, currency: 'EUR' }] }) }, sub, { decision: 'refuse', reason: 'mandate-widened' }, s.subAgent);
   l2v('derived-other-audience', 'Derived mandate names another relying party than its parent', { mandate: s.derived(s.mandate({ depth: 1, audience: 'https://other.example' })) }, sub, { decision: 'refuse', reason: 'mandate-widened' }, s.subAgent);
@@ -143,7 +158,7 @@ export function buildVectors() {
     origin: ORIGIN, trustAnchors: [s.id.anchorA.did], principalIssuers: [s.id.personhood.did], policy: POLICY,
     webBotAuthKeys: { [s.id.crawler.jkt]: { x: s.id.crawler.publicRaw.toString('base64url'), operator: 'https://crawler.example' } },
   };
-  return { note: 'ATL-0001/D0.3 test vectors for the reference implementation. All keys are public test keys.', now: NOW, relyingParty, vectors };
+  return { note: 'ATL-0001/D0.4 test vectors for the reference implementation. All keys are public test keys.', now: NOW, relyingParty, vectors };
 }
 
 /** What an edge verifier (steps 1 to 5) must conclude for each HTTP vector, and the raw checks. Added after the fact so that
@@ -184,6 +199,9 @@ export function buildMcpVectors() {
   add('mcp-expired', 'Signature past its validity', s.agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'req-exp' }, { ...l2(), now: NOW - 400, nonce: 'mcp-exp' }), book, { decision: 'refuse', reason: 'stale' });
   add('mcp-limit-exceeded', 'Amount above the limit of the mandate', call('over', l2(), s.agent, { ...args, amount: 45000 }), { ...book, amount: 45000 }, { decision: 'refuse', reason: 'limit-exceeded' });
   add('mcp-intent-mismatch', 'Declared "book", the server classifies the tool as "pay"', call('mismatch', l2()), { intent: 'pay', amount: 28000, currency: 'EUR' }, { decision: 'refuse', reason: 'intent-mismatch' });
+  const payMandate = s.mandate({ scope: [{ intent: 'book', maxAmount: 30000, currency: 'EUR', payees: ['payee:hotel-lyon-centre'] }] });
+  add('mcp-payee-allowed', 'A tool call whose payee the mandate names', call('payee-ok', l2({ mandate: payMandate }), s.agent, { ...args, payee: 'payee:hotel-lyon-centre' }), { ...book, payee: 'payee:hotel-lyon-centre' }, { decision: 'accept', level: 2 });
+  add('mcp-payee-not-allowed', 'A tool call whose payee the mandate does not name', call('payee-no', l2({ mandate: payMandate }), s.agent, { ...args, payee: 'payee:hotel-other' }), { ...book, payee: 'payee:hotel-other' }, { decision: 'refuse', reason: 'payee-not-allowed' });
   add('mcp-wrong-audience', 'Mandate for another relying party', call('aud', l2({ mandate: s.mandate({ audience: 'https://other.example' }) })), book, { decision: 'refuse', reason: 'wrong-audience' });
   add('mcp-mandate-other-key', 'Mandate bound to another key', call('key', l2({ mandate: s.mandate({ cnf: { jkt: s.id.subAgent.jkt } }) })), book, { decision: 'refuse', reason: 'mandate-invalid' });
   const old = call('old', { level: 1, intent: 'book' }); old.params._meta.agentTrust.atlVersion = '0.2';
@@ -197,7 +215,7 @@ export function buildMcpVectors() {
     if (at?.signature && at.agentId) { try { signatureValid = edVerify(resolveDid(at.agentId), mcpSigningInput({ tool: v.message.params.name, audience: SERVER, agentTrust: at }), Buffer.from(at.signature, 'base64url')); } catch { signatureValid = null; } }
     v.checks = { signatureValid, argumentsDigestValid: at ? at.argumentsDigest === argumentsDigest(v.message.params.arguments) : null };
   }
-  return { note: 'ATL-0001/D0.3 MCP tool-call vectors (Annex G). All keys are public test keys.', now: NOW, server: SERVER, relyingParty, vectors };
+  return { note: 'ATL-0001/D0.4 MCP tool-call vectors (Annex G). All keys are public test keys.', now: NOW, server: SERVER, relyingParty, vectors };
 }
 
 /** JSON Canonicalization Scheme (RFC 8785) cases, as JSON text in and canonical text out. */

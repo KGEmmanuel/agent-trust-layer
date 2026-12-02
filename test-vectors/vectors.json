@@ -1,5 +1,5 @@
 {
-  "note": "ATL-0001/D0.3 test vectors for the reference implementation. All keys are public test keys.",
+  "note": "ATL-0001/D0.4 test vectors for the reference implementation. All keys are public test keys.",
   "now": 1796115600,
   "relyingParty": {
     "origin": "https://hotel.example",
@@ -1317,6 +1317,346 @@
       "checks": {
         "signatureValid": true,
         "contentDigestValid": null
+      }
+    },
+    {
+      "name": "payee-allowed",
+      "about": "The payee is one the mandate names",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR",
+        "payee": "payee:hotel-lyon-centre"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTEwMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiXX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.RH3YxO1ANCRQKmBaFYmN-5APYUMg3IYK2OwQcXel8jZdX56RkVIJFu70GaZNeGHslEZekynBLzx5WzXrnd0_Bg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-payee-allowed\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:ZoQBQPImN6jKP99dVdPdWiwLnK8kvt2I1Brqri82FoFpkUYOFN9qFNX6aSHBGDjNs+/+qFhCl38UPyiAZD5/Bg==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "payee-not-allowed",
+      "about": "The payee is not one the mandate names",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR",
+        "payee": "payee:hotel-other"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTEwMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiXX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.RH3YxO1ANCRQKmBaFYmN-5APYUMg3IYK2OwQcXel8jZdX56RkVIJFu70GaZNeGHslEZekynBLzx5WzXrnd0_Bg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-payee-not-allowed\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:IKc7o1cl/npkoCCXCJmgJBaiwKVv7MFiX7BlEM5FKu/KLDFUFHInSk/ntDzWG28qABmd3Nofkotrtr7CmCPtAg==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "payee-not-allowed",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "payee-unverifiable",
+      "about": "The mandate names payees and the relying party cannot tell the payee of the action",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTEwMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiXX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.RH3YxO1ANCRQKmBaFYmN-5APYUMg3IYK2OwQcXel8jZdX56RkVIJFu70GaZNeGHslEZekynBLzx5WzXrnd0_Bg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-payee-unverifiable\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:zMHNi03X5yhlpMu8/trHEplXHEkPb0Sg5IB947yO1+xCIX4zSJuupDRWGfsPxXB0RQNBzPTJJz0SYajTInkSCQ==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "limit-unverifiable",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "payee-not-required",
+      "about": "A mandate without payees accepts any payee",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR",
+        "payee": "payee:hotel-other"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTIiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.OhuF9ietmn7M_XkOX-7b6AMmfDim5ViAxVgXdKDZV3nkm-XoeNceBnoiWbsZfOA37yxWexeXZeJAwFShtFj_Cg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-payee-not-required\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:KFFagsHAaKiNe1BYMsGCk5TAB2za2EFamC9HIuV63itZtrY31fxEw6zy61J4DBacUG4HnhWyMuWT9iuXm1phCA==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "mandate-unknown-term",
+      "about": "A scope term this verifier does not implement: refused, not ignored",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTg0Iiwic2NvcGUiOlt7ImludGVudCI6ImJvb2siLCJtYXhBbW91bnQiOjMwMDAwLCJjdXJyZW5jeSI6IkVVUiIsIndlZWtkYXlzT25seSI6dHJ1ZX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.N0wxSdctr_MfvMdnKegyCWq7QRTEFzduL1X1Qh70DVYC12kwh0kZT-SZZgCntSn9ki3HkVYaxvHvqVS4wPwDAg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-mandate-unknown-term\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:CnXWde8exNz5BosjnExSnJAn4dkTtRqetgtZJcOr73F/vdNOS8pKo5WUwY3vTEHCnMAL9ks1hOdsnujuueLvBQ==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "mandate-invalid",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "payees-malformed",
+      "about": "Payees given twice the same, so the list is malformed",
+      "action": {
+        "intent": "book",
+        "amount": 28000,
+        "currency": "EUR",
+        "payee": "payee:hotel-lyon-centre"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJtYW5kYXRlLTEyNyIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiLCJwYXllZTpob3RlbC1seW9uLWNlbnRyZSJdfV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.tWCac98DK66DvqctLSWvlLrFr-afvFejRmoMQ297W165R7Afd3C6KuDn5-01UITELnIFxVsr1kgTPPrW9RFcCg\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-payees-malformed\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:41T/KROZxfIxybpSDjsR4IE9gzfmF3ucLZfpykXsDKvjbmLTLDU7iiJpCpZLAwjtgQGJL/dZ0HdDqbpLs8O7Cw==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "mandate-invalid",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "derived-narrower-payees",
+      "about": "A derived mandate keeps one of its parent's two payees",
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR",
+        "payee": "payee:hotel-lyon-centre"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJkZXJpdmVkLTEwMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiXX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwicGFyZW50IjoiZXlKaGJHY2lPaUpGWkVSVFFTSXNJblI1Y0NJNkltRjBiQzF0WVc1a1lYUmxLMnAzZENJc0ltdHBaQ0k2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUkzbzJUV3R6TmtKcWVEUldSM0JVTTJKMlV6RlJiVnB4WldwME5saGlXVXRUVGtkV2MzZzVUVzFoWkhGamEyTjJWQ0o5LmV5SnpkV0lpT2lKa2FXUTZhMlY1T25vMlRXdDNWblJXZERobWRHVTBTREZoT0RaYVJFaEhla05UV25GQ1oxTlZkMkpTUW5JM2JVdEJjMFZuTkd0WmFDSXNJbU51WmlJNmV5SnFhM1FpT2lKTU9XRlZUbGx4YkhCUlRtSnBaemRDVGtOUWNVbzNOamQ1ZEZwVlZGVk5ZWEZwTnpOM2JEVXdZMWc0SW4wc0ltRjFaQ0k2SW1oMGRIQnpPaTh2YUc5MFpXd3VaWGhoYlhCc1pTSXNJbTVpWmlJNk1UYzVOakV4TWpBd01Dd2laWGh3SWpveE56azJNakF5TURBd0xDSnFkR2tpT2lKdFlXNWtZWFJsTFRFek1TSXNJbk5qYjNCbElqcGJleUpwYm5SbGJuUWlPaUppYjI5cklpd2liV0Y0UVcxdmRXNTBJam96TURBd01Dd2lZM1Z5Y21WdVkza2lPaUpGVlZJaUxDSndZWGxsWlhNaU9sc2ljR0Y1WldVNmFHOTBaV3d0YkhsdmJpMWpaVzUwY21VaUxDSndZWGxsWlRwb2IzUmxiQzF2ZEdobGNpSmRmVjBzSW5WelpTSTZJbkpsY0dWaGRDSXNJbVJsY0hSb0lqb3hMQ0pwYzNNaU9pSmthV1E2YTJWNU9ubzJUV3R6TmtKcWVEUldSM0JVTTJKMlV6RlJiVnB4WldwME5saGlXVXRUVGtkV2MzZzVUVzFoWkhGamEyTjJWQ0o5LktWa0VneFBIcGNUb3lhMWdKdWc3eFNBLVV5dU9fOWk5cV93OXBtbmxvTlEzNWxtMnhXUkUwUmYwbjRhRm01V2gzMXhab3YyckY0dlBqVExnTDA2NkRBIiwiaXNzIjoiZGlkOmtleTp6Nk1rd1Z0VnQ4ZnRlNEgxYTg2WkRIR3pDU1pxQmdTVXdiUkJyN21LQXNFZzRrWWgifQ.sduPi8G8dm-TXI1Mm9r0Cr4f0wjWv7sLBPXYWPnh11GR-kA-4B6Mn622FMK3Lh69Eb1eJ8a0ThzJJgx_viQxDw\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-narrower-payees\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:NUsrs9oVx5rd0XP5VKIa7wHZiVbku2WyAKE7B6+DSc3AoAIpt1OQFt1Bmm6tirgpxS7R/+DHaV/6L0w9cay4DQ==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "derived-widened-payees",
+      "about": "A derived mandate adds a payee its parent does not name",
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR",
+        "payee": "payee:hotel-lyon-centre"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJkZXJpdmVkLTExOSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIiLCJwYXllZXMiOlsicGF5ZWU6aG90ZWwtbHlvbi1jZW50cmUiLCJwYXllZTplbHNld2hlcmUiXX1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwicGFyZW50IjoiZXlKaGJHY2lPaUpGWkVSVFFTSXNJblI1Y0NJNkltRjBiQzF0WVc1a1lYUmxLMnAzZENJc0ltdHBaQ0k2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUkzbzJUV3R6TmtKcWVEUldSM0JVTTJKMlV6RlJiVnB4WldwME5saGlXVXRUVGtkV2MzZzVUVzFoWkhGamEyTjJWQ0o5LmV5SnpkV0lpT2lKa2FXUTZhMlY1T25vMlRXdDNWblJXZERobWRHVTBTREZoT0RaYVJFaEhla05UV25GQ1oxTlZkMkpTUW5JM2JVdEJjMFZuTkd0WmFDSXNJbU51WmlJNmV5SnFhM1FpT2lKTU9XRlZUbGx4YkhCUlRtSnBaemRDVGtOUWNVbzNOamQ1ZEZwVlZGVk5ZWEZwTnpOM2JEVXdZMWc0SW4wc0ltRjFaQ0k2SW1oMGRIQnpPaTh2YUc5MFpXd3VaWGhoYlhCc1pTSXNJbTVpWmlJNk1UYzVOakV4TWpBd01Dd2laWGh3SWpveE56azJNakF5TURBd0xDSnFkR2tpT2lKdFlXNWtZWFJsTFRFek1TSXNJbk5qYjNCbElqcGJleUpwYm5SbGJuUWlPaUppYjI5cklpd2liV0Y0UVcxdmRXNTBJam96TURBd01Dd2lZM1Z5Y21WdVkza2lPaUpGVlZJaUxDSndZWGxsWlhNaU9sc2ljR0Y1WldVNmFHOTBaV3d0YkhsdmJpMWpaVzUwY21VaUxDSndZWGxsWlRwb2IzUmxiQzF2ZEdobGNpSmRmVjBzSW5WelpTSTZJbkpsY0dWaGRDSXNJbVJsY0hSb0lqb3hMQ0pwYzNNaU9pSmthV1E2YTJWNU9ubzJUV3R6TmtKcWVEUldSM0JVTTJKMlV6RlJiVnB4WldwME5saGlXVXRUVGtkV2MzZzVUVzFoWkhGamEyTjJWQ0o5LktWa0VneFBIcGNUb3lhMWdKdWc3eFNBLVV5dU9fOWk5cV93OXBtbmxvTlEzNWxtMnhXUkUwUmYwbjRhRm01V2gzMXhab3YyckY0dlBqVExnTDA2NkRBIiwiaXNzIjoiZGlkOmtleTp6Nk1rd1Z0VnQ4ZnRlNEgxYTg2WkRIR3pDU1pxQmdTVXdiUkJyN21LQXNFZzRrWWgifQ.sp3hS0vEXQUIEDmqgGL97wXeSpDiaMYwFiEiLoA7R4YkSggoNuSgWay0oOW5h66_7uJWleKoaYTBC7aR3l2xAQ\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-widened-payees\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:SkzfrE5+8mSFE0zZwobn3nYdQl+iJ4/wqjNbiqITebonlqogwN17HdohYvhsznT0e39BoJ8BQIP0ZqzRpSqsCg==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "mandate-widened",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
+      }
+    },
+    {
+      "name": "derived-dropped-payees",
+      "about": "A derived mandate drops its parent's payees, which would allow any",
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR",
+        "payee": "payee:hotel-lyon-centre"
+      },
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "content-type": "application/json",
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJkZXJpdmVkLTY0Iiwic2NvcGUiOlt7ImludGVudCI6ImJvb2siLCJtYXhBbW91bnQiOjMwMDAwLCJjdXJyZW5jeSI6IkVVUiJ9XSwidXNlIjoicmVwZWF0IiwiZGVwdGgiOjAsInBhcmVudCI6ImV5SmhiR2NpT2lKRlpFUlRRU0lzSW5SNWNDSTZJbUYwYkMxdFlXNWtZWFJsSzJwM2RDSXNJbXRwWkNJNkltUnBaRHByWlhrNmVqWk5hM00yUW1wNE5GWkhjRlF6WW5aVE1WRnRXbkZsYW5RMldHSlpTMU5PUjFaemVEbE5iV0ZrY1dOclkzWlVJM28yVFd0ek5rSnFlRFJXUjNCVU0ySjJVekZSYlZweFpXcDBObGhpV1V0VFRrZFdjM2c1VFcxaFpIRmphMk4yVkNKOS5leUp6ZFdJaU9pSmthV1E2YTJWNU9ubzJUV3QzVm5SV2REaG1kR1UwU0RGaE9EWmFSRWhIZWtOVFduRkNaMU5WZDJKU1FuSTNiVXRCYzBWbk5HdFphQ0lzSW1OdVppSTZleUpxYTNRaU9pSk1PV0ZWVGxseGJIQlJUbUpwWnpkQ1RrTlFjVW8zTmpkNWRGcFZWRlZOWVhGcE56TjNiRFV3WTFnNEluMHNJbUYxWkNJNkltaDBkSEJ6T2k4dmFHOTBaV3d1WlhoaGJYQnNaU0lzSW01aVppSTZNVGM1TmpFeE1qQXdNQ3dpWlhod0lqb3hOemsyTWpBeU1EQXdMQ0pxZEdraU9pSnRZVzVrWVhSbExURXpNU0lzSW5OamIzQmxJanBiZXlKcGJuUmxiblFpT2lKaWIyOXJJaXdpYldGNFFXMXZkVzUwSWpvek1EQXdNQ3dpWTNWeWNtVnVZM2tpT2lKRlZWSWlMQ0p3WVhsbFpYTWlPbHNpY0dGNVpXVTZhRzkwWld3dGJIbHZiaTFqWlc1MGNtVWlMQ0p3WVhsbFpUcG9iM1JsYkMxdmRHaGxjaUpkZlYwc0luVnpaU0k2SW5KbGNHVmhkQ0lzSW1SbGNIUm9Jam94TENKcGMzTWlPaUprYVdRNmEyVjVPbm8yVFd0ek5rSnFlRFJXUjNCVU0ySjJVekZSYlZweFpXcDBObGhpV1V0VFRrZFdjM2c1VFcxaFpIRmphMk4yVkNKOS5LVmtFZ3hQSHBjVG95YTFnSnVnN3hTQS1VeXVPXzlpOXFfdzlwbW5sb05RMzVsbTJ4V1JFMFJmMG40YUZtNVdoMzF4Wm92MnJGNHZQalRMZ0wwNjZEQSIsImlzcyI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loIn0.PQGxWaK5DPdIYLYEJEuhfIk96xR8FbAbvjuQQBIPshe5Db-1uFGdAhLYS1SZZaz0tqCwc1-UWrtTwWr9w1tZCQ\", intent=book;object=lodging, trust-level=2",
+          "content-digest": "sha-256=:flNz6dT9tg1Ew7nZ/Fe1FHYOevRZmhU8JqaAjvnd3BE=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"vector-derived-dropped-payees\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:NmPaS48/fiNBBE1UVYxqIybNJ1UpwFPTEa0y2OSMKCVDXcY/oVv2tc47gXSd0Gegd1A5BaTNmTwXPoRhrlqUDQ==:"
+        },
+        "body": "{\"room\":\"double\",\"nights\":2,\"amount\":28000,\"currency\":\"EUR\"}"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "mandate-widened",
+        "required": null
+      },
+      "expectEdge": {
+        "decision": "pass",
+        "level": 1,
+        "reason": null,
+        "identified": true
+      },
+      "checks": {
+        "signatureValid": true,
+        "contentDigestValid": true
       }
     },
     {

@@ -22,6 +22,7 @@ type mcpVectorFile struct {
 			Intent   string `json:"intent"`
 			Amount   *int64 `json:"amount"`
 			Currency string `json:"currency"`
+			Payee    string `json:"payee"`
 		} `json:"action"`
 		Expect struct {
 			Decision string  `json:"decision"`
@@ -64,7 +65,7 @@ func TestMCPVectors(t *testing.T) {
 	outcomes := map[string]bool{}
 	for _, vec := range f.Vectors {
 		t.Run(vec.Name, func(t *testing.T) {
-			a := Action{Intent: vec.Action.Intent, Amount: vec.Action.Amount, Currency: vec.Action.Currency}
+			a := Action{Intent: vec.Action.Intent, Amount: vec.Action.Amount, Currency: vec.Action.Currency, Payee: vec.Action.Payee}
 			v, err := NewToolVerifier(toolConfigFor(f, func() Action { return a }))
 			if err != nil {
 				t.Fatal(err)

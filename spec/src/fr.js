@@ -1,8 +1,8 @@
 module.exports = {
   meta: {
-    lang: 'fr', file: 'Couche8_Agent_Trust_Layer_Specification_D0.3_FR.pdf',
-    title: 'ATL-0001 Projet 0.3 — Couche 8 : Agent Trust Layer',
-    desig: 'ATL-0001/D0.3, décembre 2026', running: 'Couche 8 — Agent Trust Layer (ATL)',
+    lang: 'fr', file: 'Couche8_Agent_Trust_Layer_Specification_D0.4_FR.pdf',
+    title: 'ATL-0001 Projet 0.4 — Couche 8 : Agent Trust Layer',
+    desig: 'ATL-0001/D0.4, décembre 2026', running: 'Couche 8 — Agent Trust Layer (ATL)',
     foot: 'Projet pour discussion. Ce document est une proposition et non une norme approuvée.', contents: 'Sommaire',
   },
   labels: {
@@ -14,14 +14,14 @@ module.exports = {
   },
   html: `
 <section class="cover">
-  <div class="band"><div><b>ATL-0001</b><br>Projet 0.3</div><div>Décembre 2026<br>Version française</div></div>
+  <div class="band"><div><b>ATL-0001</b><br>Projet 0.4</div><div>Décembre 2026<br>Version française</div></div>
   <div class="kind">Proposition de spécification ouverte</div>
   <h1>Couche 8 — Agent Trust Layer (ATL)</h1>
   <div class="sub">Spécification de l’identité vérifiable, du mandat délégué, de l’intention déclarée et de la provenance des actions des agents d’intelligence artificielle</div>
   <div style="margin-top:9mm;font-size:11pt;line-height:1.5"><b>Guillaume Emmanuel KALDJOB</b><br>Auteur et rédacteur · Cognita GRC, Inc.</div>
   <div class="one">Chaque action d’un agent d’IA sur un réseau doit pouvoir répondre, de façon vérifiable et respectueuse de la vie privée, à quatre questions : qui agit, au nom de qui, avec quel droit, et dans quel but.</div>
   <div class="status"><b>Statut du présent document</b>Ce document est un projet soumis à discussion. Il s’agit d’une proposition et non d’une norme existante : il n’a été soumis à aucun organisme de normalisation, ni examiné ou approuvé par l’un d’eux. Les briques sur lesquelles il s’appuie existent et sont citées ; leur assemblage en une « couche 8 » est la proposition. Les observations sont sollicitées sur chaque article.</div>
-  <div class="meta"><span>Publié par Cognita GRC, Inc. · Remplace le Projet 0.2</span><span>Existe aussi en anglais (ATL-0001/D0.3 EN)</span></div>
+  <div class="meta"><span>Publié par Cognita GRC, Inc. · Remplace le Projet 0.3</span><span>Existe aussi en anglais (ATL-0001/D0.4 EN)</span></div>
 </section>
 
 <section class="fm">
@@ -30,7 +30,7 @@ module.exports = {
   <div class="blk kw"><h4>Mots-clés</h4>
   <p>agent d’IA ; autorité déléguée ; déclaration d’intention ; divulgation sélective ; double dépense ; graphe de provenance ; identité d’agent ; jeton web JSON ; journal de transparence ; liaison à la clé ; mandat ; niveau de confiance ; responsabilité ; vie privée</p></div>
   <div class="notice"><h4>Avertissement</h4>
-  <p>Ce projet est publié pour discussion. Il peut être modifié en profondeur ou retiré. Une déclaration de conformité à un projet n’a de sens que si elle cite sa désignation exacte (ATL-0001/D0.3). Le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2.</p>
+  <p>Ce projet est publié pour discussion. Il peut être modifié en profondeur ou retiré. Une déclaration de conformité à un projet n’a de sens que si elle cite sa désignation exacte (ATL-0001/D0.4). Le Projet 0.4 conserve l’en-tête du Projet 0.3 ; le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2.</p>
   <p>Le texte et les figures de la présente spécification sont placés sous licence Creative Commons Attribution 4.0 International (CC BY 4.0). La spécification est destinée à pouvoir être mise en œuvre sans licence de brevet ni redevance (voir 4.4, principe P1). <b>L’engagement relatif aux brevets qui donnera effet à cette intention n’est pas encore en vigueur.</b> Le dépositaire entend le prendre sous l’accord « Open Web Foundation Final Specification Agreement » (OWFa 1.0) ; cet accord n’a pas été signé à la date du présent projet, et rien dans le présent document ne constitue une concession de brevet.</p>
   <p style="margin:0">Les énoncés relatifs aux capacités des spécifications tierces citées sont informatifs. En cas de divergence, la spécification citée prévaut. Les « Internet-Drafts » sont cités comme travaux en cours. En cas de divergence entre les versions française et anglaise du présent projet, il convient de le signaler ; aucune des deux ne prévaut à ce stade.</p></div>
 </section>
@@ -38,7 +38,8 @@ module.exports = {
 {{TOC}}
 
 <h2 class="front">Avant-propos</h2>
-<p>Le Projet 0.2 a reformulé l’Agent Trust Layer dans la forme d’usage pour les normes techniques. Il a ensuite été examiné article par article, au regard de ses propres exigences et des travaux en cours ailleurs. Cet examen a relevé des contradictions et des lacunes, que le présent Projet 0.3 corrige. La rédaction suit la structure et les formes verbales des Directives ISO/IEC, Partie 2, ainsi que les conventions de présentation du manuel de style de l’IEEE SA [B23], sans prétendre au statut d’un document de l’une ou l’autre de ces organisations.</p>
+<p>Le Projet 0.4 ajoute un terme au mandat : les bénéficiaires qu’une intention peut atteindre, tels que les comptes qu’un virement peut créditer. Il rend aussi sûr l’ajout de termes : une partie utilisatrice refuse un mandat qui porte un terme qu’elle ne met pas en œuvre, au lieu de l’ignorer. L’en-tête est inchangé. L’Annexe E énumère les modifications.</p>
+<p>Le Projet 0.2 a reformulé l’Agent Trust Layer dans la forme d’usage pour les normes techniques. Il a ensuite été examiné article par article, au regard de ses propres exigences et des travaux en cours ailleurs. Cet examen a relevé des contradictions et des lacunes, que le Projet 0.3 a corrigées. La rédaction suit la structure et les formes verbales des Directives ISO/IEC, Partie 2, ainsi que les conventions de présentation du manuel de style de l’IEEE SA [B23], sans prétendre au statut d’un document de l’une ou l’autre de ces organisations.</p>
 <p>Les principales modifications par rapport au Projet 0.2 sont les suivantes :</p>
 <ul>
 <li><b>un mandat ne peut plus être dépensé deux fois</b> : il porte un identifiant et un mode d’usage (une fois, jusqu’à un total, ou de façon répétée), et la partie utilisatrice enregistre sa consommation (voir 5.3 et 8.1) ;</li>
@@ -188,7 +189,7 @@ module.exports = {
 <ol class="alpha">
 <li>l’identifiant de l’agent auquel il est accordé (<code>sub</code>), et l’empreinte, calculée comme spécifié dans la RFC 7638, de la clé avec laquelle cet agent doit signer (<code>cnf.jkt</code>, voir RFC 7800) ;</li>
 <li>la portée, sous la forme d’une liste d’intentions permises (voir 5.4) ;</li>
-<li>les limites applicables à chaque intention, y compris, le cas échéant, un montant maximal et sa monnaie ;</li>
+<li>les limites applicables à chaque intention, y compris, le cas échéant, un montant maximal et sa monnaie, et les bénéficiaires que l’action peut atteindre ;</li>
 <li>le destinataire (<code>aud</code>) : exactement une partie utilisatrice, désignée par son origine ;</li>
 <li>une période de validité comportant un début (<code>nbf</code>) et une fin (<code>exp</code>) ;</li>
 <li>un identifiant unique (<code>jti</code>) ;</li>
@@ -196,6 +197,7 @@ module.exports = {
 <li>la profondeur maximale de sous-délégation. En l’absence de ce terme, la profondeur est nulle.</li>
 </ol>
 <p>Le principe du moindre privilège [B17] s’applique : tout ce qu’un mandat n’autorise pas est interdit. Une partie utilisatrice doit refuser une action qui sort de l’un quelconque des termes du mandat présenté, et doit refuser un mandat dont le <code>cnf.jkt</code> n’est pas l’empreinte de la clé qui a signé la requête.</p>
+<p>Une entrée de portée peut nommer entre un et seize bénéficiaires (<code>payees</code>), chacun étant une chaîne d’au plus 256 caractères. Un bénéficiaire désigne un destinataire, tel qu’un compte ou un commerçant, sous la forme exacte que la partie utilisatrice publie pour lui ; les bénéficiaires sont comparés comme des chaînes exactes, et une partie utilisatrice qui accepte des bénéficiaires doit publier la forme qu’elle utilise. Une partie utilisatrice doit refuser un mandat dont la portée porte un terme qu’elle ne met pas en œuvre, puisque l’ignorer élargirait le mandat.</p>
 <p>Un mandant qui autorise plusieurs parties utilisatrices doit émettre un mandat pour chacune. Un mandat ne doit pas désigner plus d’une partie utilisatrice.</p>
 <p class="note"><b>NOTE 1</b> — Un mandat montré à plusieurs parties utilisatrices leur montrerait la même signature, à laquelle elles pourraient reconnaître le même mandant (voir 9.3). Le Projet 0.2 le permettait.</p>
 <p>La partie utilisatrice doit enregistrer l’usage de chaque mandat sous son identifiant jusqu’à l’expiration du mandat, et doit refuser une requête que le mandat ne couvre plus :</p>
@@ -207,7 +209,7 @@ module.exports = {
 <p>L’enregistrement et l’acceptation doivent former une seule opération atomique, de sorte que deux requêtes reçues au même instant ne puissent pas être acceptées toutes deux sur le dernier usage. Une requête refusée ne doit rien consommer.</p>
 <p class="note"><b>NOTE 2</b> — Sans cela, un agent détourné par ce qu’il lit pourrait envoyer vingt requêtes de 299 EUR au titre d’un mandat limité à 300 EUR, chacune fraîchement signée et chacune dans la limite. Le contrôle de chaque requête prise isolément ne l’empêche pas ; seule la partie utilisatrice, qui les voit toutes, le peut.</p>
 <p>Il convient qu’un mandant choisisse <code>single</code> ou <code>budget</code>, sauf si la répétition est l’objet même du mandat, et qu’il fixe une période de validité qui n’excède pas ce que la tâche exige.</p>
-<p>Un agent ne peut émettre un mandat dérivé au profit d’un sous-agent que si la profondeur de sous-délégation restante est supérieure à zéro. Un mandat dérivé doit être signé avec la clé à laquelle son parent est lié, doit porter son parent, et doit désigner la même partie utilisatrice. Chaque terme d’un mandat dérivé doit être égal au terme correspondant de son parent ou plus étroit que lui, mode d’usage compris (<code>single</code> est plus étroit que <code>budget</code>, lui-même plus étroit que <code>repeat</code>), et sa profondeur doit être strictement inférieure. Une partie utilisatrice doit vérifier la chaîne de dérivation complète, jusqu’au mandat signé par le mandant, et doit imputer la consommation d’une action acceptée à chacun des mandats de la chaîne.</p>
+<p>Un agent ne peut émettre un mandat dérivé au profit d’un sous-agent que si la profondeur de sous-délégation restante est supérieure à zéro. Un mandat dérivé doit être signé avec la clé à laquelle son parent est lié, doit porter son parent, et doit désigner la même partie utilisatrice. Chaque terme d’un mandat dérivé doit être égal au terme correspondant de son parent ou plus étroit que lui, mode d’usage compris (<code>single</code> est plus étroit que <code>budget</code>, lui-même plus étroit que <code>repeat</code>), bénéficiaires compris (une liste de bénéficiaires est plus étroite lorsque chacun d’eux figure dans celle du parent, et un mandat dérivé qui ne nomme aucun bénéficiaire là où son parent en nomme est plus large), et sa profondeur doit être strictement inférieure. Une partie utilisatrice doit vérifier la chaîne de dérivation complète, jusqu’au mandat signé par le mandant, et doit imputer la consommation d’une action acceptée à chacun des mandats de la chaîne.</p>
 <p class="note"><b>EXEMPLE</b> — « Peut réserver un vol jusqu’à 800 USD auprès de cette compagnie ; valable 48 heures. » Trois compagnies demandent trois mandats.</p>
 <p class="note"><b>NOTE 3</b> — Le modèle est celui des jetons d’accès OAuth 2.0 à portée restreinte [B2], de l’échange de jetons [B3], des demandes d’autorisation enrichies [B4], de la preuve de possession [B5] et des justificatifs au porteur atténuables [B19]. Un profil de délégation atténuée pour les agents est en cours de rédaction à l’IETF [B30].</p>
 
@@ -217,7 +219,7 @@ module.exports = {
 <ol class="alpha">
 <li>l’intention déclarée entre dans la portée du mandat ;</li>
 <li>l’action réellement demandée, telle que la partie utilisatrice la qualifie elle-même, correspond à l’intention déclarée ;</li>
-<li>les paramètres de l’action, tirés de la requête telle que l’application l’analyse, respectent les limites du mandat.</li>
+<li>les paramètres de l’action, tirés de la requête telle que l’application l’analyse, respectent les limites du mandat ; lorsque le mandat nomme des bénéficiaires, le bénéficiaire de l’action, tel que la partie utilisatrice le qualifie elle-même, est l’un d’eux, et une action dont le bénéficiaire ne peut être déterminé est refusée.</li>
 </ol>
 <p>Les conditions b) et c) supposent de savoir ce que fait la requête. Elles se vérifient là où ce savoir existe, c’est-à-dire dans l’application ou l’outil qui traite la requête (voir Annexe F).</p>
 <p class="note"><b>EXEMPLE</b> — Une requête déclarant l’intention <code>read</code> dont l’effet serait un virement est refusée automatiquement.</p>
@@ -262,7 +264,7 @@ module.exports = {
 <div class="cap">Tableau 2 — Membres de l’en-tête ATL</div>
 <table class="t">
 <tr><th style="width:18%">Membre</th><th style="width:16%">Type (RFC 9651)</th><th>Contenu</th><th style="width:19%">Présence</th></tr>
-<tr><td><code>atl-version</code></td><td>String</td><td>Version de la présente spécification (pour ce projet, « 0.3 »).</td><td>Obligatoire</td></tr>
+<tr><td><code>atl-version</code></td><td>String</td><td>Version du format de l’en-tête (pour les Projets 0.3 et 0.4, « 0.3 »).</td><td>Obligatoire</td></tr>
 <tr><td><code>agent-id</code></td><td>String</td><td>Identifiant de l’agent (voir 5.2).</td><td>Obligatoire</td></tr>
 <tr><td><code>operator</code></td><td>String</td><td>L’attestation de l’opérateur, suivie des attestations d’ancre de confiance qui l’appuient, séparées par le caractère « ~ ».</td><td rowspan="2">Exactement l’un des deux est obligatoire</td></tr>
 <tr><td><code>operator-digest</code></td><td>Byte Sequence</td><td>Empreinte SHA-256 de la valeur qu’aurait le membre <code>operator</code>. Il ne peut être employé qu’auprès d’une partie utilisatrice qui détient déjà cette valeur.</td></tr>
@@ -523,12 +525,22 @@ Signature: atl=:…:</pre>
 <li><b>Reçus et services de transparence.</b> La question de savoir si les reçus doivent prendre la forme spécifiée pour les services de transparence [B26], [B31] est ouverte.</li>
 <li><b>Trafic automatisé signé.</b> L’acceptation en L1 de signatures produites selon [B28] est décrite en 7.3 sans profil complet, et ces travaux sont encore en cours.</li>
 <li><b>Liaison à MCP.</b> La liaison de l’Annexe G est mise en œuvre et couverte par des vecteurs d’essai, mais elle est informative. La question de savoir si elle doit devenir normative, et comment elle suit les évolutions de MCP et de son champ de métadonnées, est ouverte.</li>
+<li><b>Bénéficiaires et vérificateurs antérieurs.</b> Un vérificateur écrit pour le Projet 0.3 ne connaît pas le terme <code>payees</code> et peut l’ignorer. Un mandant ne devrait donc compter sur les bénéficiaires qu’auprès d’une partie utilisatrice qui déclare mettre en œuvre le Projet 0.4. La question de savoir si une partie utilisatrice devrait annoncer les termes qu’elle met en œuvre, et comment, est ouverte.</li>
 <li><b>Engagement relatif aux brevets.</b> Il n’est pas en vigueur (voir l’Avertissement).</li>
 </ol>
 
-<h2 class="annex" data-toc="Annexe E (informative) — Modifications par rapport au Projet 0.2"><span>Annexe E</span><span>(informative)</span><span>Modifications par rapport au Projet 0.2</span></h2>
-<p>Le Tableau E.1 énumère les modifications. Le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2 : le membre de version, la forme des jetons et plusieurs membres de l’en-tête diffèrent.</p>
-<div class="cap">Tableau E.1 — Modifications par rapport au Projet 0.2</div>
+<h2 class="annex" data-toc="Annexe E (informative) — Modifications par rapport aux projets antérieurs"><span>Annexe E</span><span>(informative)</span><span>Modifications par rapport aux projets antérieurs</span></h2>
+<p>Le Tableau E.1 énumère les modifications par rapport au Projet 0.3. Le Projet 0.4 conserve l’en-tête du Projet 0.3, membre de version compris.</p>
+<div class="cap">Tableau E.1 — Modifications par rapport au Projet 0.3</div>
+<table class="t">
+<tr><th style="width:15%">Article</th><th style="width:42%">Projet 0.3</th><th>Projet 0.4</th></tr>
+<tr><td>5.3</td><td>Portée : des intentions, chacune avec un montant maximal et une monnaie facultatifs. Termes inconnus non traités.</td><td>Bénéficiaires facultatifs pour chaque intention ; un mandat dérivé ne peut ni ajouter ni retirer de bénéficiaires ; un mandat portant un terme que la partie utilisatrice ne met pas en œuvre est refusé.</td></tr>
+<tr><td>5.4</td><td>Condition c) : paramètres dans les limites du mandat.</td><td>La condition c) inclut le bénéficiaire, qualifié par la partie utilisatrice ; un bénéficiaire indéterminable est refusé.</td></tr>
+<tr><td>6.2</td><td>Membre de version : la version de la spécification.</td><td>Membre de version : la version du format de l’en-tête, toujours « 0.3 ».</td></tr>
+<tr><td>Annexe D</td><td>—</td><td>Nouveau point : bénéficiaires et vérificateurs antérieurs.</td></tr>
+</table>
+<p>Le Tableau E.2 énumère les modifications par rapport au Projet 0.2. Le Projet 0.3 n’est pas compatible, sur le fil, avec le Projet 0.2 : le membre de version, la forme des jetons et plusieurs membres de l’en-tête diffèrent.</p>
+<div class="cap">Tableau E.2 — Modifications par rapport au Projet 0.2</div>
 <table class="t">
 <tr><th style="width:15%">Article</th><th style="width:42%">Projet 0.2</th><th>Projet 0.3</th></tr>
 <tr><td>2</td><td>Justificatifs vérifiables normatifs.</td><td>JWT, JWS, empreinte de JWK, sémantique de preuve de possession et EdDSA dans JOSE normatifs ; justificatifs vérifiables informatifs.</td></tr>

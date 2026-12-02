@@ -1,6 +1,6 @@
 # Reference implementation
 
-An agent library and a relying-party verifier for draft ATL-0001/D0.3, trust levels **L0 to L2**. Node.js 22 or later, no dependency.
+An agent library and a relying-party verifier for draft ATL-0001/D0.4, trust levels **L0 to L2**. Node.js 22 or later, no dependency.
 
 **Not for production use.** It exists to test the specification and to give other implementers something to compare with. No one outside the project has reviewed it, and it has not been tested against another implementation of HTTP Message Signatures or of Web Bot Auth.
 

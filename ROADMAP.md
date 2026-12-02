@@ -5,6 +5,7 @@ Horizons are objectives, not forecasts. Only what is listed under "Done" exists.
 ## Done
 
 - Draft 0.3 of the specification, in French and English, correcting Draft 0.2 after a clause-by-clause audit (see Annex E of the specification).
+- Draft 0.4 (2026-12-02): payees in mandates, refused when not named; unknown mandate terms refused; implemented in the JavaScript reference and the Go guard, issued by the Python library, with 11 new test vectors (54 HTTP, 17 MCP).
 - A reference verifier and agent library for levels L0 to L2, with 44 test vectors (milestones M2 and M3, and M4 in part: no third party has reproduced the verdicts).
 
 ## Version 1 scope: trust levels L1 and L2 only

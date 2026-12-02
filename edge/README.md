@@ -2,7 +2,7 @@
 
 Two Agent Trust Layer verifiers that run as reverse proxies, Go standard library only, each one static binary:
 
-- **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.3);
+- **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.4);
 - **atl-mcp-guard**, in front of an MCP server: all ten steps, for tool calls (Annex G). See its section below.
 
 **Experimental, not for production use.** It agrees with the JavaScript reference on every published vector, its checks are each proven by a test that fails without them, and it accepts what the Python library signs (`../interop/run.mjs`). No one outside the project has reviewed it.
@@ -80,7 +80,7 @@ ATL_MCP_GUARD_CONFIG=guard.json ATL_MCP_GUARD_RECEIPT_SEED=<32 octets, base64url
     { "name": "add_beneficiary", "intent": "add-beneficiary" } ] }
 ```
 
-`origin` is the public address agents sign for; it is never taken from the request. `amount` and `currency` are dot paths into the tool's arguments; a `currency` that starts with `=` is fixed (`"=USD"`). A tool not listed has no intent, so the policy's `"*"` rule decides or the call is refused. Other keys: `minAnchors`, `revoked` (a static list), `receiptOnRefuse`, `maxBody`. The configuration can also be given whole in `ATL_MCP_GUARD_CONFIG_JSON`. The receipt key is never in the file: without `ATL_MCP_GUARD_RECEIPT_SEED` a key is drawn at start and receipts change issuer at every restart. `docker build -f edge/Dockerfile.mcp-guard .` from the repository root builds an image; the tests run during the build.
+`origin` is the public address agents sign for; it is never taken from the request. `amount`, `currency` and `payee` are dot paths into the tool's arguments; a `currency` that starts with `=` is fixed (`"=USD"`). Since Draft 0.4, a mandate may name the payees an intent may benefit: the guard reads the payee at `payee` and refuses a call whose payee the mandate does not name, or cannot be read. A mandate carrying a term the guard does not implement is refused. A tool not listed has no intent, so the policy's `"*"` rule decides or the call is refused. Other keys: `minAnchors`, `revoked` (a static list), `receiptOnRefuse`, `maxBody`. The configuration can also be given whole in `ATL_MCP_GUARD_CONFIG_JSON`. The receipt key is never in the file: without `ATL_MCP_GUARD_RECEIPT_SEED` a key is drawn at start and receipts change issuer at every restart. `docker build -f edge/Dockerfile.mcp-guard .` from the repository root builds an image; the tests run during the build.
 
 A demonstration runs at https://mcp-guard-production-fad0e7a8.up.railway.app/bank/mcp, in front of a pretend core-banking MCP server (`get_balance` at level 1, `transfer` at level 2 in US dollars, `add_beneficiary` at level 3, so always refused). It trusts only the public test keys of `reference/core/keys.js`.
 

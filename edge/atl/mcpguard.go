@@ -251,12 +251,14 @@ func streamWithReceipt(w http.ResponseWriter, body io.Reader, id any, receipt st
 }
 
 // ToolRule says how the guard qualifies one tool: its intent, and where its amount and currency are in the arguments.
-// Amount and Currency are dot paths into the arguments; a Currency starting with "=" is a fixed currency.
+// Amount, Currency and Payee are dot paths into the arguments; a Currency starting with "=" is a fixed currency.
+// Payee is compared exactly with a mandate's payees (Draft 0.4): publish the form your tool uses.
 type ToolRule struct {
 	Name     string `json:"name"`
 	Intent   string `json:"intent"`
 	Amount   string `json:"amount,omitempty"`
 	Currency string `json:"currency,omitempty"`
+	Payee    string `json:"payee,omitempty"`
 }
 
 // ClassifyByRules returns a classifier from a list of tool rules. A tool that is not listed has no intent: the policy's
@@ -292,6 +294,9 @@ func ClassifyByRules(rules []ToolRule) func(string, map[string]any) Action {
 			a.Currency = c
 		} else if r.Currency != "" {
 			a.Currency, _ = field(args, r.Currency).(string)
+		}
+		if r.Payee != "" {
+			a.Payee, _ = field(args, r.Payee).(string)
 		}
 		return a
 	}

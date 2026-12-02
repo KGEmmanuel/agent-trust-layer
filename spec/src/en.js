@@ -1,8 +1,8 @@
 module.exports = {
   meta: {
-    lang: 'en', file: 'Layer8_Agent_Trust_Layer_Specification_D0.3_EN.pdf',
-    title: 'ATL-0001 Draft 0.3 — Layer 8: Agent Trust Layer',
-    desig: 'ATL-0001/D0.3, December 2026', running: 'Layer 8 — Agent Trust Layer (ATL)',
+    lang: 'en', file: 'Layer8_Agent_Trust_Layer_Specification_D0.4_EN.pdf',
+    title: 'ATL-0001 Draft 0.4 — Layer 8: Agent Trust Layer',
+    desig: 'ATL-0001/D0.4, December 2026', running: 'Layer 8 — Agent Trust Layer (ATL)',
     foot: 'Discussion draft. This document is a proposal and is not an approved standard.', contents: 'Contents',
   },
   labels: {
@@ -14,14 +14,14 @@ module.exports = {
   },
   html: `
 <section class="cover">
-  <div class="band"><div><b>ATL-0001</b><br>Draft 0.3</div><div>December 2026<br>English version</div></div>
+  <div class="band"><div><b>ATL-0001</b><br>Draft 0.4</div><div>December 2026<br>English version</div></div>
   <div class="kind">Open specification proposal</div>
   <h1>Layer 8 — Agent Trust Layer (ATL)</h1>
   <div class="sub">Specification for verifiable identity, delegated authority, declared intent and provenance of the actions of artificial intelligence agents</div>
   <div style="margin-top:9mm;font-size:11pt;line-height:1.5"><b>Guillaume Emmanuel KALDJOB</b><br>Author and editor · Cognita GRC, Inc.</div>
   <div class="one">Every action taken by an AI agent on a network should be able to answer four questions, verifiably and with respect for privacy: who is acting, on whose behalf, with what right, and for what purpose.</div>
   <div class="status"><b>Status of this document</b>This is a discussion draft. It is a proposal, not an existing standard: it has not been submitted to, reviewed by, or approved by any standards development organization. The building blocks it relies on exist and are cited; their assembly into a “layer 8” is the proposal. Comments are invited on every clause.</div>
-  <div class="meta"><span>Published by Cognita GRC, Inc. · Supersedes Draft 0.2</span><span>Also available in French (ATL-0001/D0.3 FR)</span></div>
+  <div class="meta"><span>Published by Cognita GRC, Inc. · Supersedes Draft 0.3</span><span>Also available in French (ATL-0001/D0.4 FR)</span></div>
 </section>
 
 <section class="fm">
@@ -30,7 +30,7 @@ module.exports = {
   <div class="blk kw"><h4>Keywords</h4>
   <p>agent identity; AI agent; accountability; delegated authority; double spending; intent declaration; JSON Web Token; key binding; layer 8; mandate; privacy; provenance; selective disclosure; transparency log; trust level</p></div>
   <div class="notice"><h4>Notice</h4>
-  <p>This draft is published for discussion. It may change substantially or be withdrawn. Conformance claims against a draft are meaningful only when they cite its exact designation (ATL-0001/D0.3). Draft 0.3 is not wire-compatible with Draft 0.2.</p>
+  <p>This draft is published for discussion. It may change substantially or be withdrawn. Conformance claims against a draft are meaningful only when they cite its exact designation (ATL-0001/D0.4). Draft 0.4 keeps the header of Draft 0.3; Draft 0.3 is not wire-compatible with Draft 0.2.</p>
   <p>The text and figures of this specification are licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0). The specification is intended to be implementable without patent licence or royalty (see 4.4, principle P1). <b>The patent commitment that gives effect to this intention is not yet in force.</b> The steward intends to make it under the Open Web Foundation Final Specification Agreement (OWFa 1.0); that agreement has not been executed at the date of this draft, and nothing in this document is a patent grant.</p>
   <p style="margin:0">Statements about the capabilities of cited third-party specifications are informative. In case of discrepancy, the cited specification prevails. Internet-Drafts are cited as work in progress.</p></div>
 </section>
@@ -38,7 +38,8 @@ module.exports = {
 {{TOC}}
 
 <h2 class="front">Foreword</h2>
-<p>Draft 0.2 restated the Agent Trust Layer in the form customary for technical standards. It was then examined clause by clause against its own requirements and against work in progress elsewhere. That examination found contradictions and gaps, which this Draft 0.3 corrects. The drafting follows the structure and verbal forms of the ISO/IEC Directives, Part 2, and the presentation conventions of the IEEE SA Standards Style Manual [B23], without claiming the status of a document of either organization.</p>
+<p>Draft 0.4 adds one term to the mandate: the payees an intent may benefit, such as the accounts a transfer may reach. It also makes adding terms safe: a relying party refuses a mandate that carries a term it does not implement, rather than ignoring it. The header is unchanged. Annex E lists the changes.</p>
+<p>Draft 0.2 restated the Agent Trust Layer in the form customary for technical standards. It was then examined clause by clause against its own requirements and against work in progress elsewhere. That examination found contradictions and gaps, which Draft 0.3 corrected. The drafting follows the structure and verbal forms of the ISO/IEC Directives, Part 2, and the presentation conventions of the IEEE SA Standards Style Manual [B23], without claiming the status of a document of either organization.</p>
 <p>The principal changes from Draft 0.2 are the following:</p>
 <ul>
 <li><b>a mandate can no longer be spent twice</b>: it carries an identifier and a way of use (once, up to a total, or repeatedly), and the relying party records its consumption (see 5.3 and 8.1);</li>
@@ -188,7 +189,7 @@ module.exports = {
 <ol class="alpha">
 <li>the identifier of the agent to which it is granted (<code>sub</code>), and the thumbprint, computed as specified in RFC 7638, of the key with which that agent shall sign (<code>cnf.jkt</code>, see RFC 7800);</li>
 <li>the scope, as a list of permitted intents (see 5.4);</li>
-<li>the limits applicable to each intent, including where relevant a maximum amount and its currency;</li>
+<li>the limits applicable to each intent, including where relevant a maximum amount and its currency, and the payees the action may benefit;</li>
 <li>the audience (<code>aud</code>): exactly one relying party, designated by its origin;</li>
 <li>a validity period with a start (<code>nbf</code>) and an end (<code>exp</code>);</li>
 <li>a unique identifier (<code>jti</code>);</li>
@@ -196,6 +197,7 @@ module.exports = {
 <li>the maximum depth of sub-delegation. When this term is absent, the depth is zero.</li>
 </ol>
 <p>The principle of least privilege [B17] applies: whatever a mandate does not authorize is forbidden. A relying party shall refuse an action that falls outside any term of the mandate presented, and shall refuse a mandate whose <code>cnf.jkt</code> is not the thumbprint of the key that signed the request.</p>
+<p>A scope entry may name between one and sixteen payees (<code>payees</code>), each a string of at most 256 characters. A payee designates a beneficiary, such as an account or a merchant, in the exact form the relying party publishes for it; payees are compared as exact strings, and a relying party that accepts payees shall publish the form it uses. A relying party shall refuse a mandate whose scope carries a term it does not implement, since ignoring the term would widen the mandate.</p>
 <p>A principal who authorizes several relying parties shall issue one mandate for each. A mandate shall not name more than one relying party.</p>
 <p class="note"><b>NOTE 1</b> — A mandate shown to several relying parties would show each of them the same signature, by which they could recognize the same principal (see 9.3). Draft 0.2 allowed this.</p>
 <p>The relying party shall record the use of each mandate under its identifier until the mandate expires, and shall refuse a request that the mandate no longer covers:</p>
@@ -207,7 +209,7 @@ module.exports = {
 <p>The recording and the acceptance shall be one atomic operation, so that two requests received at the same time cannot both be accepted against the last use. A request that is refused shall consume nothing.</p>
 <p class="note"><b>NOTE 2</b> — Without this, an agent subverted by its input could send twenty requests of EUR 299 under a mandate limited to EUR 300, each freshly signed and each within the limit. Checking each request alone does not prevent it; only the relying party, which sees all of them, can.</p>
 <p>A principal should choose <code>single</code> or <code>budget</code> unless repetition is the purpose of the mandate, and should set a validity period no longer than the task requires.</p>
-<p>An agent may issue a derived mandate to a sub-agent only if the remaining depth of sub-delegation is greater than zero. A derived mandate shall be signed with the key to which its parent is bound, shall carry its parent, and shall name the same relying party. Every term of a derived mandate shall be equal to or narrower than the corresponding term of its parent, its way of use included (<code>single</code> is narrower than <code>budget</code>, which is narrower than <code>repeat</code>), and its depth shall be strictly smaller. A relying party shall verify the complete chain of derivation up to the mandate signed by the principal, and shall apply the consumption of an accepted action to every mandate of the chain.</p>
+<p>An agent may issue a derived mandate to a sub-agent only if the remaining depth of sub-delegation is greater than zero. A derived mandate shall be signed with the key to which its parent is bound, shall carry its parent, and shall name the same relying party. Every term of a derived mandate shall be equal to or narrower than the corresponding term of its parent, its way of use included (<code>single</code> is narrower than <code>budget</code>, which is narrower than <code>repeat</code>), its payees included (a list of payees is narrower when each of its payees is one of its parent’s, and a derived mandate that names no payee where its parent names some is wider), and its depth shall be strictly smaller. A relying party shall verify the complete chain of derivation up to the mandate signed by the principal, and shall apply the consumption of an accepted action to every mandate of the chain.</p>
 <p class="note"><b>EXAMPLE</b> — “May book one flight of up to USD 800 with this airline; valid for 48 hours.” Three airlines require three mandates.</p>
 <p class="note"><b>NOTE 3</b> — The model is that of scope-restricted OAuth 2.0 access tokens [B2], token exchange [B3], rich authorization requests [B4], proof of possession [B5] and attenuable bearer credentials [B19]. An attenuated delegation profile for agents is being drafted at the IETF [B30].</p>
 
@@ -217,7 +219,7 @@ module.exports = {
 <ol class="alpha">
 <li>the declared intent is within the scope of the mandate;</li>
 <li>the action actually requested, as the relying party itself classifies it, corresponds to the declared intent;</li>
-<li>the parameters of the action, taken from the request as the application parses it, are within the limits of the mandate.</li>
+<li>the parameters of the action, taken from the request as the application parses it, are within the limits of the mandate; when the mandate names payees, the payee of the action, as the relying party itself qualifies it, is one of them, and an action whose payee cannot be determined is refused.</li>
 </ol>
 <p>Conditions b) and c) require knowledge of what the request does. They are verified where that knowledge exists, which is the application or the tool that handles the request (see Annex F).</p>
 <p class="note"><b>EXAMPLE</b> — A request declaring the intent <code>read</code> whose effect would be a transfer of funds is refused automatically.</p>
@@ -262,7 +264,7 @@ module.exports = {
 <div class="cap">Table 2 — Members of the ATL header</div>
 <table class="t">
 <tr><th style="width:18%">Member</th><th style="width:16%">Type (RFC 9651)</th><th>Content</th><th style="width:19%">Presence</th></tr>
-<tr><td><code>atl-version</code></td><td>String</td><td>Version of this specification (for this draft, “0.3”).</td><td>Required</td></tr>
+<tr><td><code>atl-version</code></td><td>String</td><td>Version of the header format (for Drafts 0.3 and 0.4, “0.3”).</td><td>Required</td></tr>
 <tr><td><code>agent-id</code></td><td>String</td><td>Identifier of the agent (see 5.2).</td><td>Required</td></tr>
 <tr><td><code>operator</code></td><td>String</td><td>The operator attestation, followed by the trust-anchor attestations that support it, separated by the character “~”.</td><td rowspan="2">Exactly one of the two is required</td></tr>
 <tr><td><code>operator-digest</code></td><td>Byte Sequence</td><td>SHA-256 digest of the value that the <code>operator</code> member would have. It may be used only with a relying party that already holds that value.</td></tr>
@@ -523,12 +525,22 @@ Signature: atl=:…:</pre>
 <li><b>Receipts and transparency services.</b> Whether receipts should take the form specified for transparency services [B26], [B31] is open.</li>
 <li><b>Signed automated traffic.</b> The acceptance at L1 of signatures made under [B28] is described in 7.3 without a complete profile, and that work is still in progress.</li>
 <li><b>Binding to MCP.</b> The binding of Annex G is implemented and covered by test vectors, but is informative. Whether it should become normative, and how it follows changes to MCP and to its metadata field, is open.</li>
+<li><b>Payees and earlier verifiers.</b> A verifier written for Draft 0.3 does not know the term <code>payees</code> and may ignore it. A principal should therefore rely on payees only at a relying party that states it implements Draft 0.4. Whether a relying party should advertise the terms it implements, and how, is open.</li>
 <li><b>Patent commitment.</b> It is not in force (see the Notice).</li>
 </ol>
 
-<h2 class="annex" data-toc="Annex E (informative) — Changes from Draft 0.2"><span>Annex E</span><span>(informative)</span><span>Changes from Draft 0.2</span></h2>
-<p>Table E.1 lists the changes. Draft 0.3 is not wire-compatible with Draft 0.2: the version member, the form of tokens and several members of the header differ.</p>
-<div class="cap">Table E.1 — Changes from Draft 0.2</div>
+<h2 class="annex" data-toc="Annex E (informative) — Changes from earlier drafts"><span>Annex E</span><span>(informative)</span><span>Changes from earlier drafts</span></h2>
+<p>Table E.1 lists the changes from Draft 0.3. Draft 0.4 keeps the header of Draft 0.3, including its version member.</p>
+<div class="cap">Table E.1 — Changes from Draft 0.3</div>
+<table class="t">
+<tr><th style="width:15%">Clause</th><th style="width:42%">Draft 0.3</th><th>Draft 0.4</th></tr>
+<tr><td>5.3</td><td>Scope: intents, each with an optional maximum amount and currency. Unknown terms not addressed.</td><td>Optional payees for each intent; a derived mandate cannot add or drop payees; a mandate with a term the relying party does not implement is refused.</td></tr>
+<tr><td>5.4</td><td>Condition c): parameters within the limits of the mandate.</td><td>Condition c) includes the payee, qualified by the relying party; an undeterminable payee is refused.</td></tr>
+<tr><td>6.2</td><td>Version member: the version of the specification.</td><td>Version member: the version of the header format, still “0.3”.</td></tr>
+<tr><td>Annex D</td><td>—</td><td>New item: payees and earlier verifiers.</td></tr>
+</table>
+<p>Table E.2 lists the changes from Draft 0.2. Draft 0.3 is not wire-compatible with Draft 0.2: the version member, the form of tokens and several members of the header differ.</p>
+<div class="cap">Table E.2 — Changes from Draft 0.2</div>
 <table class="t">
 <tr><th style="width:15%">Clause</th><th style="width:42%">Draft 0.2</th><th>Draft 0.3</th></tr>
 <tr><td>2</td><td>Verifiable Credentials normative.</td><td>JWT, JWS, JWK thumbprint, proof-of-possession semantics and EdDSA in JOSE normative; Verifiable Credentials informative.</td></tr>
