@@ -3,6 +3,8 @@ package atl
 import (
 	"bufio"
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log"
@@ -40,7 +42,13 @@ type guard struct {
 	v     *ToolVerifier
 	gc    GuardConfig
 	proxy *httputil.ReverseProxy
+	// instance names this process, drawn at start: when several copies run, it tells which one answered. It
+	// identifies nothing else.
+	instance string
 }
+
+// GuardInstance is the response header that names the copy of the guard that answered.
+const GuardInstance = "Atl-Guard-Instance"
 
 // NewMCPGuard returns the guard's handler.
 func NewMCPGuard(v *ToolVerifier, gc GuardConfig) http.Handler {
@@ -51,7 +59,9 @@ func NewMCPGuard(v *ToolVerifier, gc GuardConfig) http.Handler {
 	direct := rp.Director
 	rp.Director = func(r *http.Request) { direct(r); r.Host = gc.Upstream.Host }
 	rp.FlushInterval = -1 // stream server-sent events as they come
-	return &guard{v: v, gc: gc, proxy: rp}
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	return &guard{v: v, gc: gc, proxy: rp, instance: hex.EncodeToString(b)}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -65,6 +75,7 @@ func rpcError(id any, code int, msg string) map[string]any {
 }
 
 func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set(GuardInstance, g.instance)
 	for _, k := range []string{GuardLevel, GuardAgent, GuardOperator, GuardIntent} {
 		r.Header.Del(k)
 	}
