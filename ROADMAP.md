@@ -5,6 +5,9 @@ Horizons are objectives, not forecasts. Only what is listed under "Done" exists.
 ## Done
 
 - Draft 0.3 of the specification, in French and English, correcting Draft 0.2 after a clause-by-clause audit (see Annex E of the specification).
+- Several verifier processes, one state (2026-12-02): atl-mcp-guard and atl-edge share nonces and mandate consumption in Redis. Measured live: two copies of the deployed guard accepted exactly 10 of 40 concurrent $100.00 transfers on a $1,000.00 budget mandate.
+- Revocation lists fetched whole and cached (5.2), with the stale rule; measured live: a revocation at the ATL Gateway reached the deployed guard in 185 s, and its lifting in 297 s.
+- The guard sends every receipt it signs to the public ledger.
 - Draft 0.4 (2026-12-02): payees in mandates, refused when not named; unknown mandate terms refused; implemented in the JavaScript reference and the Go guard, issued by the Python library, with 11 new test vectors (54 HTTP, 17 MCP).
 - A reference verifier and agent library for levels L0 to L2, with 44 test vectors (milestones M2 and M3, and M4 in part: no third party has reproduced the verdicts).
 
