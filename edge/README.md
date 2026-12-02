@@ -1,6 +1,9 @@
-# atl-edge (Go)
+# atl-edge and atl-mcp-guard (Go)
 
-An Agent Trust Layer verifier that runs in front of a site, as a reverse proxy (Annex F of draft ATL-0001/D0.3). Go standard library only; one static binary.
+Two Agent Trust Layer verifiers that run as reverse proxies, Go standard library only, each one static binary:
+
+- **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.3);
+- **atl-mcp-guard**, in front of an MCP server: all ten steps, for tool calls (Annex G). See its section below.
 
 **Experimental, not for production use.** It agrees with the JavaScript reference on every published vector, its checks are each proven by a test that fails without them, and it accepts what the Python library signs (`../interop/run.mjs`). No one outside the project has reviewed it.
 
@@ -46,6 +49,46 @@ ATL_EDGE_TRUST_ANCHORS=did:key:z6Mk... ATL_EDGE_REQUIRE_L1=/api/search ./atl-edg
 `GET /.well-known/atl-edge` describes the instance. `docker build -f edge/Dockerfile .` from the repository root builds an image; the tests run during the build.
 
 A demonstration runs at https://edge-atl.cognitagrc.io, in front of a copy of the demonstration hotel site. `/search` needs level 1 there, and the site's answers include an `edge` member showing what the edge passed on. It trusts the public test keys of `reference/core/keys.js` only.
+
+## atl-mcp-guard: all ten steps in front of an MCP server
+
+`cmd/atl-mcp-guard` sits in front of an unmodified MCP server (Streamable HTTP transport) and verifies every `tools/call` in full, steps 1 to 10 of clause 8.1, as Annex G binds them: the agent's signature over the JCS of method, tool, server origin and members, the arguments digest, the operator and its anchors, revocation, the mandate and its derivation chain, the proof of a verified person, the intent and its limits, the level the policy requires, and the consumption of the mandate, last and atomically.
+
+- A refused call never reaches the server. The agent gets JSON-RPC error `-32001`, with `data.requiredLevel` when the level is the cause, and never the reason.
+- An accepted call is forwarded **without** its `_meta.agentTrust`, with `Atl-Guard-Level`, `Atl-Guard-Intent`, `Atl-Guard-Agent` and `Atl-Guard-Operator` set by the guard (a caller's own copies are removed). The server's answer comes back with the signed receipt in `result._meta.agentTrustReceipt`, in a JSON answer or in the event of an event stream that answers the call, and in an `Agent-Trust-Receipt` header.
+- Every other message (`initialize`, `tools/list`, notifications, the server's event stream, session end) passes through unchanged.
+- `GET /.well-known/atl-mcp-guard` describes the instance, including the identifier receipts are signed under.
+
+It gives the JavaScript reference's decision, level, reason and required level on every published MCP vector (`atl/mcp_test.go`), accepts the tool calls the Python library signs (`../interop/run.mjs`), and each of its protections is shown necessary by a test that fails without it. Measured on a laptop: about 0.4 to 0.6 ms for all ten steps of an accepted level-2 call (`go test -bench BenchmarkVerifyToolCall ./atl`).
+
+```
+go build ./cmd/atl-mcp-guard
+ATL_MCP_GUARD_CONFIG=guard.json ATL_MCP_GUARD_RECEIPT_SEED=<32 octets, base64url> ./atl-mcp-guard
+```
+
+`guard.json`:
+
+```json
+{ "origin": "https://tools.example",
+  "upstream": "http://127.0.0.1:3000",
+  "trustAnchors": ["did:key:z6Mk..."],
+  "principalIssuers": ["did:key:z6Mk..."],
+  "policy": { "balance": { "minLevel": 1 }, "transfer": { "minLevel": 2 }, "add-beneficiary": { "minLevel": 3 } },
+  "tools": [
+    { "name": "get_balance", "intent": "balance" },
+    { "name": "transfer", "intent": "transfer", "amount": "amount", "currency": "currency" },
+    { "name": "add_beneficiary", "intent": "add-beneficiary" } ] }
+```
+
+`origin` is the public address agents sign for; it is never taken from the request. `amount` and `currency` are dot paths into the tool's arguments; a `currency` that starts with `=` is fixed (`"=XAF"`). A tool not listed has no intent, so the policy's `"*"` rule decides or the call is refused. Other keys: `minAnchors`, `revoked` (a static list), `receiptOnRefuse`, `maxBody`. The configuration can also be given whole in `ATL_MCP_GUARD_CONFIG_JSON`. The receipt key is never in the file: without `ATL_MCP_GUARD_RECEIPT_SEED` a key is drawn at start and receipts change issuer at every restart. `docker build -f edge/Dockerfile.mcp-guard .` from the repository root builds an image; the tests run during the build.
+
+What it does not do yet:
+
+- **One process.** Nonces and mandate consumption are kept in memory (`MemoryMandateStore`). Several instances need a shared, transactional store behind the `MandateStore` interface.
+- **No confirmation channel.** A policy with `confirm` answers `confirmation-required` and does not call the server: asking the person through a channel the agent does not control is not built.
+- **A batch that contains a tool call is refused**, so that each call keeps its own decision and receipt.
+- **Levels L3 and L4** are not implemented; a call claiming them is evaluated at level 2 at most.
+- **Revocation is a static list**, as for the edge.
 
 ## Known gaps
 

@@ -42,5 +42,12 @@ writeFileSync(file, JSON.stringify({ now: cases.now, relyingParty: vectors.relyi
 const goResults = JSON.parse(run(process.env.GO ?? 'go', ['run', './cmd/atl-edge', 'verify-json', file], { cwd: join(root, 'edge') }));
 for (const c of cases.http) check('go edge', c.name, { ...goResults[c.name], reason: goResults[c.name].reason || null }, { reason: null, ...c.expectEdge });
 
-console.log(failures ? `${failures} FAILED` : `all ${cases.http.length * 2 + cases.mcp.length} cross-implementation checks passed`);
+// Go, full verification of the tool calls by the MCP guard's verifier, one verifier for all of them, as above.
+const callsFile = join(dir, 'calls.json');
+const mcpVectors = JSON.parse(readFileSync(join(root, 'test-vectors/mcp-vectors.json'), 'utf8'));
+writeFileSync(callsFile, JSON.stringify({ now: cases.now, relyingParty: { ...rp, origin: mcpVectors.relyingParty.origin }, calls: cases.mcp.map((c) => ({ name: c.name, message: c.message, action: c.action })) }));
+const goMcp = JSON.parse(run(process.env.GO ?? 'go', ['run', './cmd/atl-mcp-guard', 'verify-json', callsFile], { cwd: join(root, 'edge') }));
+for (const c of cases.mcp) check('go mcp-guard', c.name, { ...goMcp[c.name], reason: goMcp[c.name].reason || null }, { reason: null, ...c.expect });
+
+console.log(failures ? `${failures} FAILED` : `all ${cases.http.length * 2 + cases.mcp.length * 2} cross-implementation checks passed`);
 process.exit(failures ? 1 : 0);
