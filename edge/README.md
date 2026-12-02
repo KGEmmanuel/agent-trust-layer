@@ -82,6 +82,8 @@ ATL_MCP_GUARD_CONFIG=guard.json ATL_MCP_GUARD_RECEIPT_SEED=<32 octets, base64url
 
 `origin` is the public address agents sign for; it is never taken from the request. `amount` and `currency` are dot paths into the tool's arguments; a `currency` that starts with `=` is fixed (`"=XAF"`). A tool not listed has no intent, so the policy's `"*"` rule decides or the call is refused. Other keys: `minAnchors`, `revoked` (a static list), `receiptOnRefuse`, `maxBody`. The configuration can also be given whole in `ATL_MCP_GUARD_CONFIG_JSON`. The receipt key is never in the file: without `ATL_MCP_GUARD_RECEIPT_SEED` a key is drawn at start and receipts change issuer at every restart. `docker build -f edge/Dockerfile.mcp-guard .` from the repository root builds an image; the tests run during the build.
 
+A demonstration runs at https://mcp-guard-production-fad0e7a8.up.railway.app/bank/mcp, in front of a pretend core-banking MCP server (`get_balance` at level 1, `transfer` at level 2 in XAF, `add_beneficiary` at level 3, so always refused). It trusts only the public test keys of `reference/core/keys.js`.
+
 What it does not do yet:
 
 - **One process.** Nonces and mandate consumption are kept in memory (`MemoryMandateStore`). Several instances need a shared, transactional store behind the `MandateStore` interface.
