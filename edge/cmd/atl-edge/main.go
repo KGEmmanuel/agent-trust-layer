@@ -130,9 +130,32 @@ func main() {
 	for _, d := range list(os.Getenv("ATL_EDGE_REVOKED")) {
 		revoked[d] = true
 	}
+	isRevoked := func(d string) bool { return revoked[d] }
+	// A revocation list fetched whole and cached (5.2). The edge establishes L1 at most, which 5.2 allows to accept
+	// while the list is stale; the application, which completes L2, applies the stale rule.
+	if feedURL, issuer := os.Getenv("ATL_EDGE_REVOCATION_URL"), os.Getenv("ATL_EDGE_REVOCATION_ISSUER"); feedURL != "" {
+		feed, err := atl.NewRevocationFeed(feedURL, issuer)
+		if err != nil {
+			log.Fatal("ATL_EDGE_REVOCATION_URL: ", err)
+		}
+		if err := feed.Refresh(time.Now().Unix()); err != nil {
+			log.Printf("revocation feed: first fetch failed: %v", err)
+		}
+		go feed.Run(5*time.Minute, nil, log.Printf)
+		isRevoked = func(d string) bool { return revoked[d] || feed.Revoked(d) }
+	}
+	// Several copies of the edge share their nonces through Redis; without it, run one copy.
+	var nonces atl.NonceStore
+	if u := os.Getenv("ATL_EDGE_REDIS_URL"); u != "" {
+		s, err := atl.NewRedisStore(u, "atl-edge:"+origin)
+		if err != nil {
+			log.Fatal("shared store: ", err)
+		}
+		nonces = s
+	}
 	v, err := atl.NewVerifier(atl.Config{
 		Origin: origin, TrustAnchors: list(os.Getenv("ATL_EDGE_TRUST_ANCHORS")), MinAnchors: minAnchors,
-		StatelessL1: os.Getenv("ATL_EDGE_STATELESS_L1") == "true", WBAKeys: keys, Revoked: func(d string) bool { return revoked[d] },
+		StatelessL1: os.Getenv("ATL_EDGE_STATELESS_L1") == "true", WBAKeys: keys, Revoked: isRevoked, Nonces: nonces,
 	})
 	if err != nil {
 		log.Fatal(err)

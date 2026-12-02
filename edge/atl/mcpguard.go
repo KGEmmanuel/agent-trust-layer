@@ -31,6 +31,9 @@ type GuardConfig struct {
 	Upstream *url.URL    // the MCP server behind the guard
 	MaxBody  int64       // octets of request body read (default 1 MiB)
 	Logger   *log.Logger // decisions, with their reasons, for the relying party's own logs (default: none)
+	// OnReceipt receives every receipt the guard signs for a call it forwards, for example to append its fingerprint to
+	// a public ledger. It must not block: the call waits for it.
+	OnReceipt func(receipt string)
 }
 
 type guard struct {
@@ -130,6 +133,9 @@ func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if d.Identified {
 		r.Header.Set(GuardAgent, d.Agent)
 		r.Header.Set(GuardOperator, d.Operator)
+	}
+	if d.Receipt != "" && g.gc.OnReceipt != nil {
+		g.gc.OnReceipt(d.Receipt)
 	}
 	g.forward(w, r, clean, id, d.Receipt)
 }

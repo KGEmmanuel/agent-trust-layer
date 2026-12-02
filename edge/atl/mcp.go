@@ -60,10 +60,11 @@ type Consumption struct {
 	Exp              int64
 }
 
-// MandateStore records what each mandate has been used for. Consume applies every entry or none, atomically.
-// Replace MemoryMandateStore with a shared, transactional store when several processes verify for one relying party.
+// MandateStore records what each mandate has been used for. Consume applies every entry or none, atomically, and
+// returns false when the chain no longer covers the action. An error means the store could not answer: the call is
+// refused. Use RedisStore instead of MemoryMandateStore when several processes verify for one relying party.
 type MandateStore interface {
-	Consume(entries []Consumption, now int64) bool
+	Consume(entries []Consumption, now int64) (bool, error)
 }
 
 type mandateState struct {
@@ -82,7 +83,7 @@ func NewMemoryMandateStore() *MemoryMandateStore {
 	return &MemoryMandateStore{state: map[string]*mandateState{}}
 }
 
-func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) bool {
+func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for k, st := range s.state {
@@ -98,10 +99,10 @@ func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) bool {
 		}
 		rows[i] = st
 		if e.Use == "single" && st.used > 0 {
-			return false
+			return false, nil
 		}
 		if e.Use == "budget" && e.Max != nil && st.spent[e.Intent]+e.Amount > *e.Max {
-			return false
+			return false, nil
 		}
 	}
 	for i, e := range entries {
@@ -112,7 +113,7 @@ func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) bool {
 		}
 		s.state[e.JTI] = st
 	}
-	return true
+	return true, nil
 }
 
 // ToolConfig of a relying party that verifies MCP tool calls in full.
@@ -438,8 +439,8 @@ func (t *ToolVerifier) checkMCP(msg, params map[string]any, name string, rawArgs
 		return refuse("bad-signature", "")
 	}
 	// The nonce is recorded only once the signature has verified, so that forged calls cannot burn nonces.
-	if !t.addNonce(m.agentID+"#mcp", nonce, expires, now) {
-		return refuse("replay", "")
+	if err := t.addNonce(m.agentID+"#mcp", nonce, expires, now); err != nil {
+		return err
 	}
 	return t.afterSignature(m, Thumbprint(key), now, action, ctx)
 }
@@ -482,6 +483,10 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 	}
 	if ctx.claimed < 2 {
 		return nil
+	}
+	// 5.2: a revocation list older than its stated lifetime, which could not be refreshed, refuses L2 and above.
+	if t.cfg.RevocationFresh != nil && !t.cfg.RevocationFresh(now) {
+		return refuse("revocation-stale", "the revocation list is older than its stated lifetime")
 	}
 	// Steps 6 to 8 — mandate, principal, intent (L2 and above)
 	if m.mandate == "" || m.principal == "" || m.intent == "" {
@@ -742,8 +747,8 @@ func (t *ToolVerifier) decide(ctx *toolCtx, action Action, err error, now int64)
 		req := *rule.MinLevel
 		d.Reason, d.Required = "insufficient-level", &req
 	// Everything else passed: only now is the mandate spent, all mandates of the chain or none (5.3).
-	case ctx.consumption != nil && !t.tc.Mandates.Consume(ctx.consumption, now):
-		d.Level, d.Reason = 0, "mandate-exhausted"
+	case ctx.consumption != nil && !t.spend(ctx.consumption, now, &d):
+		// spend has set the reason: the chain no longer covers the action, or the store could not answer
 	case rule.Confirm:
 		d.Decision = "confirm"
 	case rule.Limits != nil:
@@ -794,4 +799,18 @@ func MCPRefusal(id any, d Decision) map[string]any {
 		e["data"] = map[string]any{"requiredLevel": *d.Required}
 	}
 	return map[string]any{"jsonrpc": "2.0", "id": id, "error": e}
+}
+
+// spend consumes the mandate chain. False, with the reason set on d, when the chain does not cover the action or the
+// store cannot answer: a shared store that is down refuses the call rather than let a mandate be spent twice.
+func (t *ToolVerifier) spend(entries []Consumption, now int64, d *Decision) bool {
+	ok, err := t.tc.Mandates.Consume(entries, now)
+	if err != nil {
+		d.Level, d.Reason, d.Detail = 0, "store-unavailable", err.Error()
+		return false
+	}
+	if !ok {
+		d.Level, d.Reason = 0, "mandate-exhausted"
+	}
+	return ok
 }

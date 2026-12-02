@@ -82,19 +82,23 @@ ATL_MCP_GUARD_CONFIG=guard.json ATL_MCP_GUARD_RECEIPT_SEED=<32 octets, base64url
 
 `origin` is the public address agents sign for; it is never taken from the request. `amount`, `currency` and `payee` are dot paths into the tool's arguments; a `currency` that starts with `=` is fixed (`"=USD"`). Since Draft 0.4, a mandate may name the payees an intent may benefit: the guard reads the payee at `payee` and refuses a call whose payee the mandate does not name, or cannot be read. A mandate carrying a term the guard does not implement is refused. A tool not listed has no intent, so the policy's `"*"` rule decides or the call is refused. Other keys: `minAnchors`, `revoked` (a static list), `receiptOnRefuse`, `maxBody`. The configuration can also be given whole in `ATL_MCP_GUARD_CONFIG_JSON`. The receipt key is never in the file: without `ATL_MCP_GUARD_RECEIPT_SEED` a key is drawn at start and receipts change issuer at every restart. `docker build -f edge/Dockerfile.mcp-guard .` from the repository root builds an image; the tests run during the build.
 
+**Several copies, one state.** With `ATL_MCP_GUARD_REDIS_URL` (`redis://[user:password@]host:port[/db]`, or `rediss://`) the copies of the guard share their nonces and the consumption of mandates in Redis, so a mandate cannot be spent twice whichever copy receives the call. Each check-and-spend of a mandate chain is one Lua script, which Redis runs atomically. `ATL_MCP_GUARD_REDIS_PREFIX` separates relying parties on one Redis (default: the origin). If Redis does not answer at start the guard does not start; once started, a call it cannot record is refused (`store-unavailable`), never let through. One Redis (with a replica) is supported, not a Redis Cluster. Measured by `TestTwoProcessesSharedRedisNoDoubleSpend` (needs `ATL_TEST_REDIS_URL`; skipped, and saying so, without it), and `TestTwoProcessesInMemoryDoubleSpend` shows two in-memory copies do double-spend.
+
+**Revocation list.** `"revocationFeed": { "url": "https://atl.cognitagrc.io/revocations/<tenant id>", "issuer": "did:key:…" }` fetches a revocation list whole every five minutes (`refreshSeconds`), without saying which agent it checks, and accepts it only when it is signed by `issuer`, current, and states a lifetime of 300 to 86 400 seconds (5.2). Checks are answered from the copy held. When that copy is older than its lifetime and cannot be refreshed, calls at level 2 and above are refused (`revocation-stale`); level 1 is still accepted, as 5.2 allows.
+
+**Public ledger.** `"ledger": { "url": "https://atl.cognitagrc.io/v1/ledger/receipts" }`, with the tenant's API key in `ATL_MCP_GUARD_LEDGER_KEY`, sends every receipt the guard signs to the ATL Gateway, which appends its salted fingerprint to the public ledger if the receipt's key is one the tenant declared (`receiptIssuers` in its configuration). Sending happens in the background, from a bounded queue, so a slow ledger never holds up a call; receipts dropped or refused are counted and logged.
+
 A demonstration runs at https://mcp-guard-production-fad0e7a8.up.railway.app/bank/mcp, in front of a pretend core-banking MCP server (`get_balance` at level 1, `transfer` at level 2 in US dollars, `add_beneficiary` at level 3, so always refused). It trusts only the public test keys of `reference/core/keys.js`.
 
 What it does not do yet:
 
-- **One process.** Nonces and mandate consumption are kept in memory (`MemoryMandateStore`). Several instances need a shared, transactional store behind the `MandateStore` interface.
 - **No confirmation channel.** A policy with `confirm` answers `confirmation-required` and does not call the server: asking the person through a channel the agent does not control is not built.
 - **A batch that contains a tool call is refused**, so that each call keeps its own decision and receipt.
 - **Levels L3 and L4** are not implemented; a call claiming them is evaluated at level 2 at most.
-- **Revocation is a static list**, as for the edge.
 
 ## Known gaps
 
-- **Nonces and operator attestations are remembered in memory, per instance.** Several instances behind a load balancer each keep their own; use `ATL_EDGE_STATELESS_L1` or a single instance.
-- **Revocation is a static list** from the environment. Fetching and caching a status list is not implemented.
+- **Operator attestations by digest are remembered per instance.** Nonces can be shared: with `ATL_EDGE_REDIS_URL` the copies of the edge keep them in one Redis. Without it, use `ATL_EDGE_STATELESS_L1` or a single instance.
+- **Revocation**: a static list (`ATL_EDGE_REVOKED`), and a list fetched whole and cached with `ATL_EDGE_REVOCATION_URL` and `ATL_EDGE_REVOCATION_ISSUER` (5.2). The edge establishes L1 at most, which 5.2 allows to accept while the list is stale; the application applies the stale rule at L2.
 - **The MCP binding is not checked here**: a tool call travels in the body, and the edge passes it to the application or gateway, which verifies it.
 - **Not a WebAssembly module** and not a plugin for Envoy, NGINX or a CDN: a separate process.

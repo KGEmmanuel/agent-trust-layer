@@ -39,6 +39,38 @@ type Config struct {
 	Revoked      func(string) bool // answered from a list the operator of the edge holds (5.2)
 	WBAKeys      map[string]WBAKey // by JWK thumbprint (the keyid of a Web Bot Auth signature)
 	Now          func() int64
+	Nonces       NonceStore // default: in memory, for one process; RedisStore when several share the work (6.4)
+	// RevocationFresh says whether the revocation list held is within its stated lifetime (5.2). When it returns false,
+	// requests at L2 and above are refused. Nil: the list is static configuration, always current.
+	RevocationFresh func(now int64) bool
+}
+
+// NonceStore records the nonces already accepted, until the signature that carried them expires (6.4). Add returns false
+// when the pair was already seen. An error means the store could not answer: the request is refused, never let through.
+type NonceStore interface {
+	Add(keyID, nonce string, expires, now int64) (bool, error)
+}
+
+// memoryNonces keeps nonces in this process only.
+type memoryNonces struct {
+	mu   sync.Mutex
+	seen map[string]int64
+}
+
+func (m *memoryNonces) Add(keyID, nonce string, expires, now int64) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, exp := range m.seen {
+		if exp < now-maxSkew {
+			delete(m.seen, k)
+		}
+	}
+	k := keyID + "\n" + nonce
+	if _, ok := m.seen[k]; ok {
+		return false, nil
+	}
+	m.seen[k] = expires
+	return true, nil
 }
 
 // Request as the edge sees it. Headers: lower-case names, repeated fields joined with ", ".
@@ -67,7 +99,6 @@ type Verifier struct {
 	cfg       Config
 	anchors   map[string]bool
 	mu        sync.Mutex
-	nonces    map[string]int64
 	operators map[string]string
 }
 
@@ -91,7 +122,10 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 	for _, a := range cfg.TrustAnchors {
 		anchors[a] = true
 	}
-	return &Verifier{cfg: cfg, anchors: anchors, nonces: map[string]int64{}, operators: map[string]string{}}, nil
+	if cfg.Nonces == nil {
+		cfg.Nonces = &memoryNonces{seen: map[string]int64{}}
+	}
+	return &Verifier{cfg: cfg, anchors: anchors, operators: map[string]string{}}, nil
 }
 
 type refusal struct{ code, detail string }
@@ -107,20 +141,16 @@ func (v *Verifier) LearnOperator(bundle string) {
 	v.mu.Unlock()
 }
 
-func (v *Verifier) addNonce(keyID, nonce string, expires, now int64) bool {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	for k, exp := range v.nonces {
-		if exp < now-maxSkew {
-			delete(v.nonces, k)
-		}
+// addNonce records a nonce: nil when it is new, a refusal when it is a replay or when the store cannot answer.
+func (v *Verifier) addNonce(keyID, nonce string, expires, now int64) error {
+	fresh, err := v.cfg.Nonces.Add(keyID, nonce, expires, now)
+	if err != nil {
+		return refuse("store-unavailable", err.Error())
 	}
-	k := keyID + "\n" + nonce
-	if _, seen := v.nonces[k]; seen {
-		return false
+	if !fresh {
+		return refuse("replay", "")
 	}
-	v.nonces[k] = expires
-	return true
+	return nil
 }
 
 // Verify performs steps 1 to 5. A request with no header passes at L0. A header that does not verify is refused, never
@@ -403,8 +433,10 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 	if err := v.checkSignature(r, s, key); err != nil {
 		return err
 	}
-	if !stateless && !v.addNonce(s.keyID, s.nonce, s.expires, now) {
-		return refuse("replay", "")
+	if !stateless {
+		if err := v.addNonce(s.keyID, s.nonce, s.expires, now); err != nil {
+			return err
+		}
 	}
 	// Step 4 — operator, inline or by digest of a bundle already held
 	if !hasOp {
@@ -502,8 +534,10 @@ func (v *Verifier) checkWebBotAuth(r Request, res *Result) error {
 	if err := v.checkSignature(r, s, entry.Public); err != nil {
 		return err
 	}
-	if s.nonce != "" && !v.addNonce(s.keyID, s.nonce, s.expires, now) {
-		return refuse("replay", "")
+	if s.nonce != "" {
+		if err := v.addNonce(s.keyID, s.nonce, s.expires, now); err != nil {
+			return err
+		}
 	}
 	res.Agent, res.Operator, res.Identified = r.Headers["signature-agent"], entry.Operator, true
 	if v.cfg.Revoked(res.Agent) || v.cfg.Revoked(res.Operator) {

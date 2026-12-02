@@ -17,6 +17,11 @@
 //
 // The key that signs receipts is never in the file: ATL_MCP_GUARD_RECEIPT_SEED, 32 octets in base64url. Without it a
 // key is drawn at start, and receipts change issuer at every restart. PORT: listening port (default 8080).
+//
+// Several copies of the guard for one relying party share their nonces and mandate consumption through Redis:
+// ATL_MCP_GUARD_REDIS_URL (redis://[user:password@]host:port[/db], or rediss://), with ATL_MCP_GUARD_REDIS_PREFIX to
+// separate relying parties on one Redis (default: the origin). When it is set and Redis does not answer, the guard does
+// not start; once started, a call it cannot record is refused. Without it, run ONE copy only.
 package main
 
 import (
@@ -44,6 +49,18 @@ type fileConfig struct {
 	Revoked          []string            `json:"revoked"`
 	ReceiptOnRefuse  bool                `json:"receiptOnRefuse"`
 	MaxBody          int64               `json:"maxBody"`
+	// RevocationFeed: a revocation list fetched whole and cached (5.2), for example the ATL Gateway's
+	// https://atl.cognitagrc.io/revocations/<tenant id>, signed by the tenant's key (issuer).
+	RevocationFeed *struct {
+		URL           string `json:"url"`
+		Issuer        string `json:"issuer"`
+		RefreshSecond int    `json:"refreshSeconds"`
+	} `json:"revocationFeed"`
+	// Ledger: where receipts are appended, for example https://atl.cognitagrc.io/v1/ledger/receipts. The tenant's API key
+	// is never in the file: ATL_MCP_GUARD_LEDGER_KEY.
+	Ledger *struct {
+		URL string `json:"url"`
+	} `json:"ledger"`
 }
 
 func loadConfig() fileConfig {
@@ -84,6 +101,25 @@ func receiptSeed() []byte {
 	return b
 }
 
+// sharedStores returns the Redis store when ATL_MCP_GUARD_REDIS_URL is set, or nil (in memory, one process) when not.
+// A configured Redis that does not answer stops the guard: starting without the shared state would allow double spends.
+func sharedStores(origin string) (atl.NonceStore, atl.MandateStore, string) {
+	u := os.Getenv("ATL_MCP_GUARD_REDIS_URL")
+	if u == "" {
+		log.Print("no ATL_MCP_GUARD_REDIS_URL: nonces and mandate consumption are kept in memory; run ONE copy of the guard")
+		return nil, nil, "in memory (one process)"
+	}
+	prefix := os.Getenv("ATL_MCP_GUARD_REDIS_PREFIX")
+	if prefix == "" {
+		prefix = "atl-mcp-guard:" + origin
+	}
+	s, err := atl.NewRedisStore(u, prefix)
+	if err != nil {
+		log.Fatal("shared store: ", err) // the error names the failure, never the URL or its password
+	}
+	return s, s, "shared in Redis"
+}
+
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "verify-json" {
 		verifyJSON(os.Args[2])
@@ -98,13 +134,35 @@ func main() {
 	for _, d := range c.Revoked {
 		revoked[d] = true
 	}
+	isRevoked := func(d string) bool { return revoked[d] }
+	var fresh func(int64) bool
+	feedName := "static list only"
+	if f := c.RevocationFeed; f != nil {
+		feed, err := atl.NewRevocationFeed(f.URL, f.Issuer)
+		if err != nil {
+			log.Fatal("configuration: ", err)
+		}
+		if err := feed.Refresh(time.Now().Unix()); err != nil {
+			log.Printf("revocation feed: first fetch failed: %v; calls at level 2 and above are refused until it succeeds", err)
+		}
+		every := time.Duration(f.RefreshSecond) * time.Second
+		if every <= 0 {
+			every = 5 * time.Minute
+		}
+		go feed.Run(every, nil, log.Printf)
+		isRevoked = func(d string) bool { return revoked[d] || feed.Revoked(d) }
+		fresh = feed.Fresh
+		feedName = "fetched from " + f.URL
+	}
+	nonces, mandates, storeName := sharedStores(c.Origin)
 	v, err := atl.NewToolVerifier(atl.ToolConfig{
-		Config:           atl.Config{Origin: c.Origin, TrustAnchors: c.TrustAnchors, MinAnchors: c.MinAnchors, Revoked: func(d string) bool { return revoked[d] }},
+		Config:           atl.Config{Origin: c.Origin, TrustAnchors: c.TrustAnchors, MinAnchors: c.MinAnchors, Revoked: isRevoked, RevocationFresh: fresh, Nonces: nonces},
 		PrincipalIssuers: c.PrincipalIssuers,
 		Policy:           c.Policy,
 		Classify:         atl.ClassifyByRules(c.Tools),
 		ReceiptSeed:      receiptSeed(),
 		ReceiptOnRefuse:  c.ReceiptOnRefuse,
+		Mandates:         mandates,
 	})
 	if err != nil {
 		log.Fatal("configuration: ", err)
@@ -114,8 +172,18 @@ func main() {
 		port = "8080"
 	}
 	logger := log.New(os.Stderr, "atl-mcp-guard ", log.LstdFlags|log.LUTC)
-	srv := &http.Server{Addr: ":" + port, Handler: atl.NewMCPGuard(v, atl.GuardConfig{Upstream: up, MaxBody: c.MaxBody, Logger: logger}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second}
-	log.Printf("atl-mcp-guard %s listening on :%s, origin %s, upstream %s, %d tools, receipts signed as %s", atl.Version, port, c.Origin, up.Host, len(c.Tools), v.ReceiptDID())
+	gc := atl.GuardConfig{Upstream: up, MaxBody: c.MaxBody, Logger: logger}
+	ledgerName := "not sent"
+	if c.Ledger != nil {
+		key := os.Getenv("ATL_MCP_GUARD_LEDGER_KEY")
+		if c.Ledger.URL == "" || key == "" {
+			log.Fatal("configuration: a ledger needs its url, and ATL_MCP_GUARD_LEDGER_KEY")
+		}
+		gc.OnReceipt = atl.NewLedgerSink(c.Ledger.URL, key, log.Printf).Submit
+		ledgerName = "appended at " + c.Ledger.URL
+	}
+	srv := &http.Server{Addr: ":" + port, Handler: atl.NewMCPGuard(v, gc), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second}
+	log.Printf("atl-mcp-guard %s listening on :%s, origin %s, upstream %s, %d tools, receipts signed as %s; state %s; revocation %s; receipts %s", atl.Version, port, c.Origin, up.Host, len(c.Tools), v.ReceiptDID(), storeName, feedName, ledgerName)
 	log.Fatal(srv.ListenAndServe())
 }
 
@@ -143,6 +211,7 @@ func verifyJSON(path string) {
 				Intent   string `json:"intent"`
 				Amount   *int64 `json:"amount"`
 				Currency string `json:"currency"`
+				Payee    string `json:"payee"`
 			} `json:"action"`
 		} `json:"calls"`
 	}
@@ -162,7 +231,7 @@ func verifyJSON(path string) {
 	}
 	out := map[string]atl.Decision{}
 	for _, c := range in.Calls {
-		current = atl.Action{Intent: c.Action.Intent, Amount: c.Action.Amount, Currency: c.Action.Currency}
+		current = atl.Action{Intent: c.Action.Intent, Amount: c.Action.Amount, Currency: c.Action.Currency, Payee: c.Action.Payee}
 		msg, err := atl.DecodeJSON(c.Message)
 		if err != nil {
 			log.Fatal(fmt.Errorf("%s: %w", c.Name, err))
