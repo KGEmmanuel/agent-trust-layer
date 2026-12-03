@@ -88,7 +88,7 @@ ATL_MCP_GUARD_CONFIG=guard.json ATL_MCP_GUARD_RECEIPT_SEED=<32 octets, base64url
 
 **Public ledger.** `"ledger": { "url": "https://atl.cognitagrc.io/v1/ledger/receipts" }`, with the tenant's API key in `ATL_MCP_GUARD_LEDGER_KEY`, sends every receipt the guard signs to the ATL Gateway, which appends its salted fingerprint to the public ledger if the receipt's key is one the tenant declared (`receiptIssuers` in its configuration). Sending happens in the background, from a bounded queue, so a slow ledger never holds up a call; receipts dropped or refused are counted and logged.
 
-A demonstration runs at https://mcp-guard-production-fad0e7a8.up.railway.app/bank/mcp, in front of a pretend core-banking MCP server (`get_balance` at level 1, `transfer` at level 2 in US dollars, `add_beneficiary` at level 3, so always refused). It trusts only the public test keys of `reference/core/keys.js`.
+A demonstration runs at https://mcp-atl.cognitagrc.io/bank/mcp, in front of a pretend core-banking MCP server (`get_balance` at level 1, `transfer` at level 2 in US dollars, `add_beneficiary` at level 3, so always refused). It trusts only the public test keys of `reference/core/keys.js`.
 
 What it does not do yet:
 
