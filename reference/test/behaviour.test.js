@@ -383,3 +383,76 @@ test('an intent may be given as a verb or as { verb, params }, with the same hea
   assert.equal(a.headers['agent-trust'], b.headers['agent-trust']);
   assert.match(a.headers['agent-trust'], /intent=book/);
 });
+
+// ---------------------------------------------------------------- giving a spend back (proposed for Draft 0.5)
+
+test('release: what an accepted request spent is given back once, on the whole chain, and a refusal has nothing to give back', async () => {
+  const s = scenario();
+  const verifier = createVerifier({ ...s.verifierOptions(), classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }) });
+  const parent = s.mandate({ depth: 1, use: 'budget' }); // EUR 300 in all
+  const child = (n) => s.derived(parent, { use: 'budget', jti: 'rel-child-' + n }); // each child is allowed EUR 200
+  const go = (m) => verifier.verify(s.subAgent.signRequest(post(), l2(s, { mandate: m })));
+
+  const first = await go(child(1));
+  assert.equal(first.decision, 'accept');
+  const second = await go(child(2));
+  assert.equal(second.reason, 'mandate-exhausted', 'control: EUR 180 is spent on the parent, a second EUR 180 does not fit');
+  assert.equal(await verifier.release(second), false, 'a refused request spent nothing');
+
+  assert.equal(await verifier.release(first), true);
+  assert.equal(await verifier.release(first), false, 'the same spend is not given back twice');
+  const third = await go(child(2));
+  assert.equal(third.decision, 'accept', 'the parent has its EUR 180 back');
+  assert.equal((await go(child(3))).reason, 'mandate-exhausted', 'and only that: asking twice did not make room for two');
+  // The child's own record came back as well: its EUR 200 holds EUR 180 again only if the first EUR 180 was given back.
+  assert.equal(await verifier.release(third), true);
+  assert.equal((await go(child(1))).decision, 'accept', 'the first child spends its own budget again');
+  assert.equal((await go(child(1))).reason, 'mandate-exhausted', 'once: EUR 360 does not fit its EUR 200');
+
+  // What was spent rides on the result without being part of it: it is never serialized to a caller.
+  assert.ok(!JSON.stringify(first).includes('rel-child-1') && !('spent' in first) && Object.keys(first).every((k) => typeof k === 'string'));
+  assert.equal(await verifier.release({ ...first }), false, 'a copy of the result gives nothing back');
+  assert.equal(await verifier.release(null), false);
+});
+
+test('release: the store never goes below zero, and a store without release keeps the spend and says so', async () => {
+  const store = memoryMandateStore();
+  const e = (amount) => [{ jti: 'z', use: 'budget', intent: 'pay', amount, max: 300, exp: NOW + 60 }];
+  assert.equal(store.consume(e(100), NOW), true);
+  assert.equal(store.release('r1', e(5000), NOW), true, 'an oversized release');
+  assert.equal(store.consume(e(301), NOW), false, 'cannot create room that was never there');
+  assert.equal(store.consume(e(300), NOW), true);
+  assert.equal(store.release('r2', [{ jti: 'unknown', use: 'single', intent: 'pay', amount: 0, max: null, exp: NOW + 60 }], NOW), true, 'no record: left alone');
+
+  const s = scenario();
+  const consumeOnly = { consume: () => true };
+  const verifier = createVerifier({ ...s.verifierOptions(), mandateStore: consumeOnly, classify: () => book });
+  const r = await verifier.verify(s.agent.signRequest(post(), l2(s)));
+  assert.equal(r.decision, 'accept');
+  await assert.rejects(() => verifier.release(r), /does not implement release/);
+});
+
+test('middleware: a confirmation nobody can give does not use up a single-use mandate', async () => {
+  const s = scenario();
+  let origin;
+  const classify = () => ({ intent: 'contact' }); // policy: contact needs a confirmation
+  let verifier;
+  const server = http.createServer((req, res) => middleware(verifier)(req, res, () => { res.writeHead(200); res.end('done'); }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  verifier = createVerifier({ ...s.verifierOptions(), origin, classify, now: undefined });
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const bundle = operatorBundle(issueOperatorAttestation(s.id.operator, { agent: s.id.agent.did, iat: now, exp: now + 600 }), [issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: now, exp: now + 600 })]);
+    const agent = createAgent({ identity: s.id.agent, operator: bundle });
+    const single = s.mandate({ audience: origin, nbf: now - 60, exp: now + 600, use: 'single', jti: 'confirm-single' });
+    const principal = s.proof({ audience: origin, exp: now + 600 });
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      const r = agent.signRequest({ method: 'POST', url: origin + '/messages', body: '{}' }, { level: 2, intent: { verb: 'contact' }, mandate: single, principal });
+      const res = await fetch(r.url, { method: 'POST', headers: r.headers, body: r.body });
+      seen.push([res.status, res.headers.get('agent-trust-released')]);
+    }
+    assert.deepEqual(seen, [[202, '?1'], [202, '?1'], [202, '?1']], 'without the release the second attempt is refused: the mandate was used by a call that never ran');
+  } finally { server.close(); }
+});

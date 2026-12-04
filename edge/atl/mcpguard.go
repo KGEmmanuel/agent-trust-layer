@@ -9,10 +9,12 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httptrace"
 	"net/http/httputil"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 // The MCP guard: a reverse proxy in front of an unmodified MCP server (Streamable HTTP transport). Every "tools/call"
@@ -112,7 +114,7 @@ func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	obj, _ := msg.(map[string]any)
 	if obj == nil || obj["method"] != mcpMethod {
-		g.forward(w, r, body, nil, "")
+		g.forward(w, r, body, nil, nil)
 		return
 	}
 	id := obj["id"]
@@ -122,7 +124,11 @@ func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if d.Decision == "refuse" || d.Decision == "confirm" {
 		// Refused calls never reach the server. A confirmation needs a channel the agent does not control; the guard
-		// has none yet, so it answers "confirmation-required" and the server is not called.
+		// has none yet, so it answers "confirmation-required" and the server is not called. The verifier spent the
+		// mandate before it asked for the confirmation, and nothing will run: that spend is given back.
+		if d.Decision == "confirm" {
+			g.release(w, d, "confirmation-required")
+		}
 		writeJSON(w, http.StatusOK, MCPRefusal(id, d))
 		return
 	}
@@ -145,26 +151,62 @@ func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		r.Header.Set(GuardAgent, d.Agent)
 		r.Header.Set(GuardOperator, d.Operator)
 	}
-	if d.Receipt != "" && g.gc.OnReceipt != nil {
-		g.gc.OnReceipt(d.Receipt)
-	}
-	g.forward(w, r, clean, id, d.Receipt)
+	g.forward(w, r, clean, id, &d)
 }
 
-// forward sends body to the server and relays its answer; with a receipt, the answer to the call carries it.
-func (g *guard) forward(w http.ResponseWriter, r *http.Request, body []byte, id any, receipt string) {
-	if receipt == "" {
+// NotPerformed is what the server behind the guard answers, in the response header ActionOutcome, when it did NOT carry
+// out the call it was sent. It is the server's own statement, made on purpose: an error status alone says nothing about
+// whether the action ran.
+const (
+	ActionOutcome = "Atl-Action"
+	NotPerformed  = "not-performed"
+	// Released is the response header the guard sets, to "?1", when it gave the mandate's spend back: the agent then
+	// knows the call cost its mandate nothing, and that no receipt was issued for it.
+	Released = "Agent-Trust-Released"
+)
+
+// release gives back what the call spent and says so, in the response header and in the relying party's log. A store
+// that cannot answer leaves the mandate spent: that is logged, and the call is answered as it would have been.
+func (g *guard) release(w http.ResponseWriter, d Decision, why string) {
+	if !d.Spent() {
+		return
+	}
+	ok, err := g.v.Release(d)
+	if ok {
+		w.Header().Set(Released, "?1")
+	}
+	if g.gc.Logger != nil {
+		g.gc.Logger.Printf("tools/call release=%t cause=%s intent=%s agent=%s error=%v", ok, why, d.Intent, d.Agent, err)
+	}
+}
+
+// forward sends body to the server and relays its answer. For an accepted tool call (d is not nil) it also settles what
+// accepting it cost: the receipt goes out with the answer and to OnReceipt, unless the action is KNOWN not to have taken
+// place, in which case the mandate's spend is given back and no receipt is issued. Known means one of two things: the
+// call never left the guard (no request was written to the server), or the server said so itself (ActionOutcome). A call
+// that was sent and whose outcome is unknown stays spent, with its receipt.
+func (g *guard) forward(w http.ResponseWriter, r *http.Request, body []byte, id any, d *Decision) {
+	if d == nil || (d.Receipt == "" && !d.Spent()) {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		r.ContentLength = int64(len(body))
 		r.Header.Set("Content-Length", strconv.Itoa(len(body)))
 		g.proxy.ServeHTTP(w, r)
 		return
 	}
+	receipt := d.Receipt
+	issue := func() {
+		if receipt != "" && g.gc.OnReceipt != nil {
+			g.gc.OnReceipt(receipt)
+		}
+	}
 	u := *g.gc.Upstream
 	u.Path = singleJoin(g.gc.Upstream.Path, r.URL.Path)
 	u.RawQuery = r.URL.RawQuery
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, u.String(), bytes.NewReader(body))
+	var sent atomic.Bool // true once the request's headers were written to a connection: from then on the server may have acted
+	ctx := httptrace.WithClientTrace(r.Context(), &httptrace.ClientTrace{WroteHeaders: func() { sent.Store(true) }})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
 	if err != nil {
+		g.release(w, *d, "not-sent")
 		writeJSON(w, http.StatusBadGateway, rpcError(id, -32603, "upstream unavailable"))
 		return
 	}
@@ -177,19 +219,37 @@ func (g *guard) forward(w http.ResponseWriter, r *http.Request, body []byte, id 
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
+		if sent.Load() {
+			issue() // it reached the server and nothing says it did not run: spent, and on the record
+		} else {
+			g.release(w, *d, "not-sent")
+		}
 		writeJSON(w, http.StatusBadGateway, rpcError(id, -32603, "upstream unavailable"))
 		return
 	}
 	defer resp.Body.Close()
 	for k, vs := range resp.Header {
-		if strings.EqualFold(k, "Content-Length") {
-			continue
+		if strings.EqualFold(k, "Content-Length") || strings.EqualFold(k, Released) || strings.EqualFold(k, "Agent-Trust-Receipt") {
+			continue // the last two are the guard's to set, never the server's
 		}
 		w.Header()[k] = vs
 	}
-	w.Header().Set("Agent-Trust-Receipt", `"`+receipt+`"`)
+	if resp.Header.Get(ActionOutcome) == NotPerformed {
+		g.release(w, *d, NotPerformed)
+		receipt = "" // nothing took place: no receipt for it, on the answer or in the ledger
+	} else {
+		issue()
+	}
+	if receipt != "" {
+		w.Header().Set("Agent-Trust-Receipt", `"`+receipt+`"`)
+	}
 	ct := resp.Header.Get("Content-Type")
 	switch {
+	case receipt == "":
+		raw, _ := io.ReadAll(resp.Body)
+		w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
+		w.WriteHeader(resp.StatusCode)
+		_, _ = w.Write(raw)
 	case strings.HasPrefix(ct, "text/event-stream"):
 		w.WriteHeader(resp.StatusCode)
 		streamWithReceipt(w, resp.Body, id, receipt)

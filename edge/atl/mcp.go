@@ -75,8 +75,9 @@ type mandateState struct {
 
 // MemoryMandateStore keeps consumption in memory, for one process.
 type MemoryMandateStore struct {
-	mu    sync.Mutex
-	state map[string]*mandateState
+	mu       sync.Mutex
+	state    map[string]*mandateState
+	released map[string]int64 // spends already given back (release.go), until the mandates expire
 }
 
 func NewMemoryMandateStore() *MemoryMandateStore {
@@ -141,6 +142,9 @@ type Decision struct {
 	Receipt    string         `json:"receipt,omitempty"`
 	Limits     map[string]any `json:"limits,omitempty"`
 	Detail     string         `json:"detail,omitempty"`
+	// spent is what accepting the call consumed, kept so that it can be given back if the action is known not to have
+	// taken place (ToolVerifier.Release). Nil when nothing was spent.
+	spent *spending
 }
 
 // ToolVerifier verifies MCP tool calls. Build one per relying party and keep it: it remembers nonces, operator bundles
@@ -755,6 +759,10 @@ func (t *ToolVerifier) decide(ctx *toolCtx, action Action, err error, now int64)
 		d.Decision, d.Limits = "accept-with-limits", rule.Limits
 	default:
 		d.Decision = "accept"
+	}
+	// Any decision other than a refusal got past the spend above: remember what it cost.
+	if ctx.consumption != nil && d.Decision != "refuse" {
+		d.spent = newSpending(ctx.consumption)
 	}
 	if t.receiptKey != nil && ctx.claimed >= 2 && ctx.requestDigest != "" && (d.Decision != "refuse" || t.tc.ReceiptOnRefuse) {
 		d.Receipt = t.signReceipt(ctx, d, now)

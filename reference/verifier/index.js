@@ -16,6 +16,7 @@ import { signToken, verifyToken, TokenError } from '../core/token.js';
 import { canonicalize } from '../core/jcs.js';
 import { MCP_METHOD, argumentsDigest, mcpSigningInput } from '../core/mcp.js';
 import { TYPES, USES } from '../core/issue.js';
+import { randomBytes } from 'node:crypto';
 
 export const ATL_VERSION = '0.3';
 export const MAX_VALIDITY = 300; // seconds between created and expires when replay is tracked (6.4)
@@ -63,6 +64,7 @@ export function memoryNonceStore() {
  */
 export function memoryMandateStore() {
   const state = new Map(); // jti -> { used, spent: { intent: amount }, exp }
+  const released = new Map(); // id of a spend already given back -> when to forget it
   const blocked = (e, s) => (e.use === 'single' ? s.used > 0 : e.use === 'budget' && e.max != null ? (s.spent[e.intent] ?? 0) + e.amount > e.max : false);
   return {
     consume(entries, now) {
@@ -76,8 +78,28 @@ export function memoryMandateStore() {
       }
       return true;
     },
+    /**
+     * Gives back what one accepted request spent (proposed for Draft 0.5, spec/proposals/0.5-release.md): on every mandate
+     * of the chain or on none, at most once for an id, never below zero. Call it only when the action is KNOWN not to have
+     * taken place; a request whose outcome is unknown stays spent.
+     */
+    release(id, entries, now) {
+      for (const [k, exp] of released) if (exp < now) released.delete(k);
+      if (released.has(id)) return false;
+      for (const e of entries) {
+        const s = state.get(e.jti);
+        if (!s) continue; // the mandate expired meanwhile: nothing is left to give back
+        if (s.used > 0) s.used -= 1;
+        if (e.use === 'budget' && e.max != null) s.spent[e.intent] = Math.max((s.spent[e.intent] ?? 0) - e.amount, 0);
+      }
+      released.set(id, Math.max(now, ...entries.map((e) => e.exp)));
+      return true;
+    },
   };
 }
+
+/** What accepting a request spent, carried on its result without being part of it: it does not serialize. */
+const SPENT = Symbol('atl.spent');
 
 /**
  * options:
@@ -367,6 +389,8 @@ export function createVerifier(options) {
     else if (rule.confirm) result.decision = 'confirm';
     else if (rule.limits) { result.decision = 'accept-with-limits'; result.limits = rule.limits; }
     else result.decision = 'accept';
+    // Any decision other than a refusal got past the spend above: remember what it cost, so that it can be given back.
+    if (ctx.consumption && result.decision !== 'refuse') result[SPENT] = { id: randomBytes(16).toString('hex'), entries: ctx.consumption };
     // 8.3: a signed receipt for every accepted or confirmation-pending request at L2 or above.
     if (identity && ctx.claimed >= 2 && ctx.requestDigest && (result.decision !== 'refuse' || receiptOnRefuse)) {
       result.receipt = signToken(TYPES.receipt, { request: ctx.requestDigest, decision: result.decision, level: result.level, time: now, prev: ctx.provenance ?? [] }, identity);
@@ -420,13 +444,26 @@ export function createVerifier(options) {
     return { decision: refusal ? 'refuse' : 'pass', level: refusal ? 0 : ctx.level, reason: refusal?.code ?? null, claimed: ctx.claimed, identified: ctx.identified === true, agent: ctx.agent ?? null, operator: ctx.operator ?? null, via: ctx.via ?? null };
   }
 
+  /**
+   * Gives back what accepting `result` spent on its mandate. Step 10 spends before the action runs; when the relying party
+   * KNOWS the action did not take place (it refused it itself, it could not start it, a confirmation was required and none
+   * was obtained), it calls this. A request that may have been carried out stays spent: giving a budget back for an action
+   * that did happen is the worse error. Resolves to false when there was nothing to give back or it was already given back.
+   */
+  async function release(result) {
+    const spent = result?.[SPENT];
+    if (!spent) return false;
+    if (typeof mandateStore.release !== 'function') throw new Error('the mandate store does not implement release');
+    return (await mandateStore.release(spent.id, spent.entries, clock())) === true;
+  }
+
   /** The machine-readable policy that 7.2 a) asks the relying party to publish. */
   const policyDocument = () => ({ 'atl-version': ATL_VERSION, origin, 'max-level': MAX_LEVEL, actions: Object.fromEntries(Object.entries(policy).map(([k, r]) => [k, { 'min-level': r.minLevel, confirm: !!r.confirm }])) });
 
   /** Makes an operator bundle known in advance, so that agents may refer to it by digest from their first request. */
   const learnOperator = (bundle) => { const d = sha256(bundle).toString('hex'); operators.set(d, bundle); return d; };
 
-  return { verify, verifyToolCall, verifyEdge, policyDocument, learnOperator };
+  return { verify, verifyToolCall, verifyEdge, policyDocument, learnOperator, release };
 }
 
 async function readBody(req, max) {
@@ -455,7 +492,14 @@ export function middleware(verifier, { onConfirm, maxBody = 1 << 20 } = {}) {
         return send(403, { error: 'refused' }, result.required != null ? { 'Agent-Trust-Required': `level=${result.required}` } : {});
       }
       req.atl = result; req.rawBody = body;
-      if (result.decision === 'confirm') return onConfirm ? onConfirm(req, res, result) : send(202, { status: 'confirmation-required' });
+      // What the application calls when it knows the action did not take place: the mandate's spend is given back.
+      req.atlRelease = () => verifier.release(result);
+      if (result.decision === 'confirm') {
+        if (onConfirm) return onConfirm(req, res, result);
+        // No confirmation channel: nothing will run, so nothing stays spent.
+        const released = await verifier.release(result);
+        return send(202, { status: 'confirmation-required' }, released ? { 'Agent-Trust-Released': '?1' } : {});
+      }
       return next();
     } catch (e) {
       if (e instanceof Refusal) return send(e.code === 'too-large' ? 413 : 403, { error: 'refused' });

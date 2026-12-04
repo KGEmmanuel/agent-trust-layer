@@ -19,7 +19,7 @@ ATL adds one signed header to an agent's request. The header carries:
 | Intent declaration | For what purpose? | A small registered vocabulary |
 | Provenance chain | Who authorized what? | Signed receipts, transparency logs |
 
-The request is signed with HTTP Message Signatures (RFC 9421). ATL defines no new cryptography, and a verifier opens no network connection to check a request.
+The request is signed with HTTP Message Signatures (RFC 9421). ATL defines no new cryptography, and a verifier calls no issuer to check a request: identifiers are self-certifying, attestations travel with the request, and revocation is a list it caches. What a verifier does need, from level L2, is state of its own: which nonces it has seen and what each mandate has spent. A relying party that runs several verifiers must share that state between them (the Go guard does it with Redis); nothing in this draft says how to share it across regions.
 
 ATL is meant to sit on top of the IETF work on signed automated traffic ("Web Bot Auth"), which says which operator's software sent a request. ATL adds what that work leaves out: on whose behalf, within what limits, and a receipt. A site may accept a Web Bot Auth signature as ATL level 1.
 

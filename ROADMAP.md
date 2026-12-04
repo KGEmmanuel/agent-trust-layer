@@ -11,6 +11,8 @@ Horizons are objectives, not forecasts. Only what is listed under "Done" exists.
 - Draft 0.4 (2026-12-02): payees in mandates, refused when not named; unknown mandate terms refused; implemented in the JavaScript reference and the Go guard, issued by the Python library, with 11 new test vectors (54 HTTP, 17 MCP).
 - A reference verifier and agent library for levels L0 to L2, with 44 test vectors (milestones M2 and M3, and M4 in part: no third party has reproduced the verdicts).
 
+- A spend is given back when the action is known not to have taken place (2026-12-04, proposed for Draft 0.5: `spec/proposals/0.5-release.md`), in the JavaScript reference and the Go guard. Before, a call the server refused or could not receive, or one stopped for a confirmation, used up the person's mandate for nothing.
+
 ## Version 1 scope: trust levels L1 and L2 only
 
 Version 1 is deliberately narrow. It covers what can be built with HTTP Message Signatures, the `Agent-Trust` header and a mandate token.
