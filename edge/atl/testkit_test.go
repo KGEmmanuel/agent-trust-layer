@@ -127,3 +127,31 @@ func bankClassify(tool string, args map[string]any) Action {
 	}
 	return Action{}
 }
+
+// callByDigest builds a signed level-2 tools/call that designates the operator attestation, the mandate and the
+// principal proof by their digests (proposed for Draft 0.5).
+func (k *kit) callByDigest(t *testing.T, id, tool string, args map[string]any, intent, mandate, nonce string) any {
+	t.Helper()
+	b64 := func(v string) string {
+		h := sha256.Sum256([]byte(v))
+		return base64.RawURLEncoding.EncodeToString(h[:])
+	}
+	at := map[string]any{"atlVersion": "0.3", "agentId": k.agent.did, "trustLevel": 2, "created": k.now, "expires": k.now + 60, "nonce": nonce,
+		"operatorDigest": b64(k.bundle()), "mandateDigest": b64(mandate), "principalDigest": b64(k.proof()), "intent": intent}
+	argsJSON, _ := json.Marshal(args)
+	argsVal, _ := DecodeJSON(argsJSON)
+	atJSON, _ := json.Marshal(at)
+	atVal, _ := DecodeJSON(atJSON)
+	atm := atVal.(map[string]any)
+	d, err := ArgumentsDigest(argsVal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	atm["argumentsDigest"] = d
+	in, err := MCPSigningInput(tool, k.origin, atm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	atm["signature"] = base64.RawURLEncoding.EncodeToString(ed25519.Sign(k.agent.priv, in))
+	return map[string]any{"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": map[string]any{"name": tool, "arguments": argsVal, "_meta": map[string]any{"agentTrust": atm}}}
+}

@@ -111,6 +111,25 @@ export function memoryMandateStore() {
   };
 }
 
+/**
+ * The mandates and principal proofs this relying party has already verified, kept so that an agent may designate them by
+ * digest afterwards (proposed for Draft 0.5, spec/proposals/0.5-by-digest.md). In memory, for one process; replace it
+ * with a shared store when there are several: { get(kind, digestHex) -> text | null, put(kind, digestHex, text, exp) },
+ * either may be asynchronous. `kind` is 'mandate' or 'principal'. An entry is dropped when its token expires.
+ * The store is not trusted: a value is used only if it hashes to the digest asked for, and it is verified again in full.
+ */
+export function memoryHeldStore(max = 10000) {
+  const held = new Map(); // "kind digest" -> { text, exp }
+  return {
+    get(kind, digest, now = null) { const e = held.get(kind + ' ' + digest); return e && (now == null || e.exp >= now) ? e.text : null; },
+    put(kind, digest, text, exp) {
+      if (held.size >= max) { const t = Math.floor(Date.now() / 1000); for (const [k, e] of held) if (e.exp < t) held.delete(k); if (held.size >= max) held.clear(); }
+      held.set(kind + ' ' + digest, { text, exp });
+    },
+    size: () => held.size,
+  };
+}
+
 /** What accepting a request spent, carried on its result without being part of it: it does not serialize. */
 const SPENT = Symbol('atl.spent');
 
@@ -131,6 +150,8 @@ const SPENT = Symbol('atl.spent');
  *   statelessL1       do not track nonces for safe L1 requests whose validity is at most 60 s (6.4)
  *   webBotAuth        { resolveKey(keyid, signatureAgent) => { publicKey, operator } | null }: accept a signature made
  *                     under the IETF Web Bot Auth drafts, from a key the relying party has registered, as level L1
+ *   heldStore         the mandates and principal proofs already verified, by digest (see memoryHeldStore). Pass a shared
+ *                     one to every verifier of one relying party, or an agent sending by digest is refused by the others.
  *   operatorCache     a Map of the operator bundles already verified, by digest. Pass the same Map to every verifier of
  *                     one relying party: a verifier that starts with an empty one accepts no operator by digest.
  *   nonceStore, mandateStore, now, resolve   replaceable parts.
@@ -142,7 +163,7 @@ export function createVerifier(options) {
   const {
     origin, trustAnchors = [], minAnchors = 1, principalIssuers = [], policy = {}, classify,
     isRevoked = async () => false, identity = null, receiptOnRefuse = false, statelessL1 = false, webBotAuth = null,
-    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(), operatorCache = new Map(),
+    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(), operatorCache = new Map(), heldStore = memoryHeldStore(),
     now: clock = () => Math.floor(Date.now() / 1000), resolve = resolveDid,
   } = options;
   if (!/^https?:\/\/[^/\s]+$/.test(origin ?? '')) throw new Error('origin must be scheme://host[:port] without a path');
@@ -213,6 +234,8 @@ export function createVerifier(options) {
   /** Members common to the HTTP header and the MCP object, after their transport-specific parsing. */
   function checkMembers(m, ctx) {
     if (!isStr(m.version) || !isStr(m.agentId) || !isInt(m.level) || (!m.operator && !m.operatorDigest) || (m.operator && m.operatorDigest)) refuse('malformed', 'a required member is absent, or the operator is given twice');
+    if ((m.mandate && m.mandateDigest) || (m.principal && m.principalDigest)) refuse('malformed', 'a member is given both inline and by digest');
+    for (const d of [m.mandateDigest, m.principalDigest]) if (d && d.length !== 32) refuse('malformed', 'a digest is not a SHA-256 digest');
     if (m.version !== ATL_VERSION) refuse('unsupported-version', m.version);
     if (m.level < 1 || m.level > 4) refuse('malformed', 'trust-level out of range');
     ctx.claimed = m.level; ctx.agent = m.agentId;
@@ -243,16 +266,30 @@ export function createVerifier(options) {
     if (ctx.claimed < 2) return;
 
     // Steps 6 to 8 — mandate, principal, intent (L2 and above)
-    if (!m.mandate || !m.principal || !m.intent) refuse('malformed', 'level 2 and above needs mandate, principal and intent');
-    const chain = mandateChain(m.mandate, now), mandate = chain.at(-1);
+    if ((!m.mandate && !m.mandateDigest) || (!m.principal && !m.principalDigest) || !m.intent) refuse('malformed', 'level 2 and above needs mandate, principal and intent');
+    // By digest: the value this relying party already holds, if it holds it and it hashes to the digest. It is then
+    // verified exactly as if it had arrived inline: a held value earns no trust by being held.
+    const heldValue = async (kind, digest) => {
+      if (digest.length !== 32) refuse('malformed', `the ${kind} digest is not a SHA-256 digest`);
+      const text = await heldStore.get(kind, digest.toString('hex'), now);
+      if (!isStr(text) || !sha256(text).equals(digest)) refuse(`${kind}-unknown`, `send the ${kind} inline once`);
+      return text;
+    };
+    const mandateText = m.mandate ?? await heldValue('mandate', m.mandateDigest);
+    const principalText = m.principal ?? await heldValue('principal', m.principalDigest);
+    const chain = mandateChain(mandateText, now), mandate = chain.at(-1);
     if (mandate.sub !== m.agentId) refuse('mandate-invalid', 'mandate names another agent');
     if (mandate.cnf.jkt !== jkt) refuse('mandate-invalid', 'mandate is bound to another key');
     if (mandate.aud !== origin) refuse('wrong-audience');
-    const proof = token(m.principal, TYPES.principal, 'principal-invalid');
+    const proof = token(principalText, TYPES.principal, 'principal-invalid');
     if (!issuers.has(proof.iss)) refuse('principal-invalid', 'issuer not accepted');
     if (proof.sub !== mandate.principal || proof.attr !== 'verified-principal') refuse('principal-invalid', 'proof is not about the principal of the mandate');
     if (proof.aud !== origin) refuse('principal-invalid', 'proof issued for another relying party');
     if (!isInt(proof.exp) || now > proof.exp) refuse('principal-invalid', 'proof expired');
+    // Both verified for this agent and this relying party: they are kept, until they expire, so that the agent may
+    // designate them by digest from now on. What the rest of the request does (its amount, its payee) plays no part.
+    if (m.mandate) await heldStore.put('mandate', sha256(m.mandate).toString('hex'), m.mandate, Math.min(...chain.map((x) => x.exp)));
+    if (m.principal) await heldStore.put('principal', sha256(m.principal).toString('hex'), m.principal, proof.exp);
     const entry = mandate.scope.find((x) => x.intent === m.intent);
     if (!entry) refuse('out-of-scope'); // 5.4 a
     if (entry.maxAmount != null) { // 5.4 c
@@ -313,6 +350,7 @@ export function createVerifier(options) {
       version: get('atl-version', 'string'), agentId: get('agent-id', 'string'), level: get('trust-level', 'int'),
       operator: get('operator', 'string'), operatorDigest: get('operator-digest', 'bytes'),
       principal: get('principal', 'string'), mandate: get('mandate', 'string'), intent: get('intent', 'token'),
+      principalDigest: get('principal-digest', 'bytes'), mandateDigest: get('mandate-digest', 'bytes'),
       provenance: (get('provenance', 'byteslist') ?? []).map((b) => b.toString('base64')),
     };
     checkMembers(m, ctx);
@@ -366,6 +404,7 @@ export function createVerifier(options) {
       version: str('atlVersion'), agentId: str('agentId'), level: at.trustLevel,
       operator: str('operator'), operatorDigest: b64('operatorDigest', 32),
       principal: str('principal'), mandate: str('mandate'), intent: str('intent'),
+      principalDigest: b64('principalDigest', 32), mandateDigest: b64('mandateDigest', 32),
       provenance: (at.provenance ?? []).map((p) => Buffer.from(p, 'base64url').toString('base64')),
     };
     checkMembers(m, ctx);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createPublicKey } from 'node:crypto';
 import { createVerifier, OUTCOMES, releasesOn } from '../verifier/index.js';
-import { buildVectors, annotate, buildMcpVectors, buildJcsVectors, buildReleaseVectors } from '../tools/make-vectors.js';
+import { buildVectors, annotate, buildMcpVectors, buildJcsVectors, buildReleaseVectors, buildByDigestVectors } from '../tools/make-vectors.js';
 import { canonicalize } from '../core/jcs.js';
 
 const load = (n) => JSON.parse(readFileSync(new URL('../../test-vectors/' + n, import.meta.url), 'utf8'));
@@ -87,6 +87,33 @@ for (const q of releaseFile.sequences) {
       assert.deepEqual({ decision: r.decision, level: r.level, reason: r.reason }, { decision: x.expect.decision, level: x.expect.level, reason: x.expect.reason }, `step ${i}: ${x.about} ${r.detail ?? ''}`);
       const released = r.decision !== 'refuse' && releasesOn(x.outcome) ? await verifier.release(r) : false;
       assert.equal(released, x.expect.released, `step ${i}: ${x.about}`);
+    }
+  });
+}
+
+// ---------------------------------------------------------------- by-digest vectors (proposed for Draft 0.5)
+
+const digestFile = load('by-digest-vectors.json');
+
+test('the by-digest vector file is the one the generator produces, and it is not empty', () => {
+  assert.deepEqual(digestFile, JSON.parse(JSON.stringify(buildByDigestVectors())));
+  const steps = digestFile.sequences.flatMap((q) => q.steps);
+  assert.ok(digestFile.sequences.length >= 8 && steps.length >= 17);
+  // Control: the file has digests that are accepted, each kind of "unknown", and both bindings.
+  const reasons = new Set(steps.map((x) => x.expect.reason));
+  assert.ok(reasons.has('mandate-unknown') && reasons.has('principal-unknown') && reasons.has('mandate-invalid') && reasons.has('malformed') && reasons.has('mandate-exhausted'));
+  assert.ok(steps.some((x) => x.expect.decision === 'accept' && x.message?.params._meta.agentTrust.mandateDigest) && steps.some((x) => x.expect.decision === 'accept' && /mandate-digest=/.test(x.request?.headers['agent-trust'] ?? '')));
+  assert.ok(digestFile.agentTrustOctets.byDigest * 5 < digestFile.agentTrustOctets.inline, JSON.stringify(digestFile.agentTrustOctets));
+});
+
+for (const q of digestFile.sequences) {
+  test(`by-digest sequence ${q.name} (${q.binding}): ${q.about}`, async () => {
+    let action = null;
+    const verifier = createVerifier({ ...digestFile.relyingParty, now: () => digestFile.now, classify: () => action });
+    for (const [i, x] of q.steps.entries()) {
+      action = x.action;
+      const r = x.message ? await verifier.verifyToolCall(x.message) : await verifier.verify(x.request);
+      assert.deepEqual({ decision: r.decision, level: r.level, reason: r.reason }, x.expect, `step ${i}: ${x.about} ${r.detail ?? ''}`);
     }
   });
 }

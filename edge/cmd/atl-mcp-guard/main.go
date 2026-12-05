@@ -103,6 +103,15 @@ func receiptSeed() []byte {
 	return b
 }
 
+// held returns the store of values sent by digest that goes with the mandate store: the same Redis when there is one,
+// so that every copy of the guard knows what any copy has seen; nil (in memory) otherwise.
+func held(m atl.MandateStore) atl.HeldStore {
+	if h, ok := m.(atl.HeldStore); ok {
+		return h
+	}
+	return nil
+}
+
 // sharedStores returns the Redis store when ATL_MCP_GUARD_REDIS_URL is set, or nil (in memory, one process) when not.
 // A configured Redis that does not answer stops the guard: starting without the shared state would allow double spends.
 func sharedStores(origin string) (atl.NonceStore, atl.MandateStore, string) {
@@ -165,6 +174,7 @@ func main() {
 		ReceiptSeed:      receiptSeed(),
 		ReceiptOnRefuse:  c.ReceiptOnRefuse,
 		Mandates:         mandates,
+		Held:             held(mandates),
 	})
 	if err != nil {
 		log.Fatal("configuration: ", err)

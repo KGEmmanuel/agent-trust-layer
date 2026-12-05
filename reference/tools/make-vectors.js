@@ -300,6 +300,83 @@ export function buildReleaseVectors() {
   };
 }
 
+/**
+ * By-digest vectors (proposed for Draft 0.5, spec/proposals/0.5-by-digest.md): the mandate and the principal proof
+ * designated by their SHA-256 digest, as Draft 0.4 already allows for the operator attestation. Like the release vectors
+ * these are SEQUENCES, because a digest means something only after a request that carried the value inline.
+ *
+ * To run a sequence: build ONE verifier with the relying party below and keep it for the whole sequence. For each step,
+ * in order, verify `message` (binding "mcp") or `request` (binding "http"), classified as `action`; the decision,
+ * level and reason must be `expect`.
+ */
+export function buildByDigestVectors() {
+  const s = scenario();
+  const SERVER = ORIGIN;
+  const book = { intent: 'book', amount: 18000, currency: 'EUR' }; // EUR 180: one fits a EUR 300 budget, two do not
+  const args = { city: 'Lyon', nights: 1, amount: 18000, currency: 'EUR' };
+  const all = { operatorByDigest: true, mandateByDigest: true, principalByDigest: true };
+  let n = 0;
+  const call = (mandate, o = {}, agent = s.agent) => agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'dig-' + (++n) }, { level: 2, intent: 'book', mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + n, ...o });
+  const http = (mandate, o = {}) => { const r = s.agent.signRequest({ method: 'POST', url: ORIGIN + '/reservations', body: JSON.stringify({ amount: 18000, currency: 'EUR' }) }, { level: 2, intent: { verb: 'book' }, mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + (++n), ...o }); return { method: r.method, url: r.url, headers: r.headers, body: r.body }; };
+  const step = (about, what, expect, action = book) => ({ about, ...('jsonrpc' in what ? { message: what } : { request: what }), action, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null } });
+  const accept = { decision: 'accept' }, refuse = (reason) => ({ decision: 'refuse', reason });
+  const sequences = [];
+  const seq = (name, binding, about, steps) => sequences.push({ name, binding, about, steps });
+
+  let m = s.mandate({ jti: 'dig-repeat-1' });
+  seq('unknown-inline-digest', 'mcp', 'A digest is refused until the relying party has verified the value inline once; then it is enough', [
+    step('mandate and principal proof by digest, never seen here', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+    step('the same, inline', call(m), accept),
+    step('operator, mandate and principal proof by digest', call(m, all), accept),
+    step('and again: a repeatable mandate, three digests each time', call(m, all), accept),
+  ]);
+  m = s.mandate({ jti: 'dig-principal' });
+  seq('principal-unknown', 'mcp', 'Each value is held on its own: a known mandate does not make an unknown principal proof known', [
+    step('inline', call(m), accept),
+    step('the mandate by digest, with the digest of a principal proof this relying party never saw', call(m, { mandateByDigest: true, principalByDigest: true, principal: s.proof({ exp: NOW + 7200 }) }), refuse('principal-unknown')),
+  ]);
+  m = s.mandate({ use: 'budget', jti: 'dig-budget' });
+  seq('budget-across-forms', 'mcp', 'By digest or inline, it is the same mandate: its budget is one budget', [
+    step('EUR 180 inline, on a EUR 300 budget', call(m), accept),
+    step('EUR 180 by digest: the budget is spent', call(m, all), refuse('mandate-exhausted')),
+  ]);
+  m = s.mandate({ jti: 'dig-other-agent' });
+  seq('held-is-verified-again', 'mcp', 'A held mandate is verified again for each request: another agent that knows its digest gains nothing', [
+    step('the agent the mandate names sends it inline', call(m), accept),
+    step('another agent of the same operator sends the digest of that mandate', call(m, { mandateByDigest: true, principalByDigest: true }, s.subAgent), refuse('mandate-invalid')),
+  ]);
+  m = s.mandate({ jti: 'dig-wrong-audience', audience: 'https://other.example' });
+  seq('refused-inline-is-not-held', 'mcp', 'A mandate that did not verify is not held: its digest stays unknown', [
+    step('a mandate issued for another relying party, inline', call(m), refuse('wrong-audience')),
+    step('the same mandate by digest', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+  ]);
+  m = s.mandate({ jti: 'dig-both' });
+  const both = call(m);
+  both.params._meta.agentTrust.mandateDigest = Buffer.alloc(32, 1).toString('base64url');
+  seq('inline-and-digest', 'mcp', 'A member given both inline and by digest is malformed', [
+    step('mandate and mandateDigest together', both, refuse('malformed')),
+  ]);
+  const parent = s.mandate({ depth: 1, use: 'budget', jti: 'dig-parent' });
+  const child = s.derived(parent, { use: 'budget', jti: 'dig-child' });
+  seq('derived-by-digest', 'mcp', 'A derived mandate is designated by the digest of the member as sent, parent included, and still spends its parent', [
+    step('a sub-agent sends its derived mandate inline', call(child, {}, s.subAgent), accept),
+    step('then by digest: the child holds EUR 200, of which EUR 180 are spent', call(child, all, s.subAgent), refuse('mandate-exhausted')),
+  ]);
+  m = s.mandate({ jti: 'dig-http' });
+  seq('http-unknown-inline-digest', 'http', 'The same over HTTP: mandate-digest and principal-digest in the Agent-Trust field', [
+    step('by digest, never seen here', http(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+    step('inline', http(m), accept),
+    step('operator, mandate and principal proof by digest', http(m, all), accept),
+  ]);
+
+  const { webBotAuthKeys, ...relyingParty } = buildVectors().relyingParty;
+  const sizes = { inline: http(s.mandate({ jti: 'dig-size' })).headers['agent-trust'].length, byDigest: http(s.mandate({ jti: 'dig-size' }), all).headers['agent-trust'].length };
+  return {
+    note: 'By-digest vectors, PROPOSED for ATL-0001 Draft 0.5 (spec/proposals/0.5-by-digest.md): not part of Draft 0.4. Sequences of requests to one relying party. All keys are public test keys.',
+    now: NOW, server: SERVER, relyingParty, agentTrustOctets: sizes, sequences,
+  };
+}
+
 /** JSON Canonicalization Scheme (RFC 8785) cases, as JSON text in and canonical text out. */
 export function buildJcsVectors() {
   const inputs = [
@@ -319,6 +396,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(dir('mcp-vectors.json'), JSON.stringify(buildMcpVectors(), null, 2) + '\n');
   writeFileSync(dir('jcs-vectors.json'), JSON.stringify(buildJcsVectors(), null, 2) + '\n');
   writeFileSync(dir('release-vectors.json'), JSON.stringify(buildReleaseVectors(), null, 2) + '\n');
+  writeFileSync(dir('by-digest-vectors.json'), JSON.stringify(buildByDigestVectors(), null, 2) + '\n');
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   const sizes = data.vectors.map((v) => (v.request.headers['agent-trust'] ?? '').length).filter(Boolean);
   console.log(`${data.vectors.length} vectors written to ${out}; Agent-Trust field: ${Math.min(...sizes)} to ${Math.max(...sizes.filter((n) => n < 8000))} octets`);

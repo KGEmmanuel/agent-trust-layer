@@ -136,6 +136,7 @@ type ToolConfig struct {
 	ReceiptSeed      []byte                                   // 32 octets: the key that signs receipts (8.3); none, no receipts
 	ReceiptOnRefuse  bool                                     // also receipt refusals (default false: an exhaustion vector)
 	Mandates         MandateStore                             // default: in memory
+	Held             HeldStore                                // values an agent may send by digest; default: in memory
 }
 
 // Decision of clause 8.2 for one tool call.
@@ -179,6 +180,9 @@ func NewToolVerifier(tc ToolConfig) (*ToolVerifier, error) {
 	}
 	if tc.Mandates == nil {
 		tc.Mandates = NewMemoryMandateStore()
+	}
+	if tc.Held == nil {
+		tc.Held = NewMemoryHeldStore()
 	}
 	t := &ToolVerifier{Verifier: v, tc: tc, issuers: map[string]bool{}}
 	for _, i := range tc.PrincipalIssuers {
@@ -285,7 +289,7 @@ type toolCtx struct {
 type members struct {
 	version, agentID, operator, principal, mandate, intent string
 	hasIntent                                              bool
-	opDigest                                               []byte
+	opDigest, mandateDigest, principalDigest               []byte
 	level                                                  any
 	provenance                                             []string
 }
@@ -388,6 +392,15 @@ func (t *ToolVerifier) checkMCP(msg, params map[string]any, name string, rawArgs
 	if m.mandate, _, err = str("mandate"); err != nil {
 		return err
 	}
+	if m.principalDigest, err = b64("principalDigest", 32); err != nil {
+		return err
+	}
+	if m.mandateDigest, err = b64("mandateDigest", 32); err != nil {
+		return err
+	}
+	if (m.mandate != "" && m.mandateDigest != nil) || (m.principal != "" && m.principalDigest != nil) {
+		return refuse("malformed", "a member is given both inline and by digest")
+	}
 	if m.intent, m.hasIntent, err = str("intent"); err != nil {
 		return err
 	}
@@ -468,7 +481,11 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 		bundle = t.operators[hex.EncodeToString(m.opDigest)]
 		t.mu.Unlock()
 		if bundle == "" {
-			return refuse("operator-unknown", "send the operator attestation inline once")
+			// Another process of this relying party may have seen it inline: ask the store they share.
+			var err error
+			if bundle, err = t.heldFor(HeldOperator, m.opDigest, now); err != nil {
+				return err
+			}
 		}
 	}
 	op, err := t.operatorOf(bundle, m.agentID, jkt, now)
@@ -482,8 +499,13 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 			t.operators = map[string]string{}
 		}
 		h := sha256.Sum256([]byte(bundle))
+		_, known := t.operators[hex.EncodeToString(h[:])]
 		t.operators[hex.EncodeToString(h[:])] = bundle
 		t.mu.Unlock()
+		if !known {
+			// Kept for a day for the other processes; it is verified again, dates included, each time it is used.
+			t.hold(HeldOperator, bundle, now+86400, now)
+		}
 	}
 	ctx.identified = true
 	// Step 5 — revocation (5.2)
@@ -503,10 +525,23 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 		return refuse("revocation-stale", "the revocation list is older than its stated lifetime")
 	}
 	// Steps 6 to 8 — mandate, principal, intent (L2 and above)
-	if m.mandate == "" || m.principal == "" || m.intent == "" {
+	if (m.mandate == "" && m.mandateDigest == nil) || (m.principal == "" && m.principalDigest == nil) || m.intent == "" {
 		return refuse("malformed", "level 2 and above needs mandate, principal and intent")
 	}
-	chain, err := t.mandateChain(m.mandate, now, 0)
+	// By digest (proposed for Draft 0.5): the value this relying party already holds. It is then verified below exactly
+	// as if it had arrived inline.
+	mandateText, principalText := m.mandate, m.principal
+	if mandateText == "" {
+		if mandateText, err = t.heldFor(HeldMandate, m.mandateDigest, now); err != nil {
+			return err
+		}
+	}
+	if principalText == "" {
+		if principalText, err = t.heldFor(HeldPrincipal, m.principalDigest, now); err != nil {
+			return err
+		}
+	}
+	chain, err := t.mandateChain(mandateText, now, 0)
 	if err != nil {
 		return err
 	}
@@ -520,7 +555,7 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 	if md.aud != t.cfg.Origin {
 		return refuse("wrong-audience", "")
 	}
-	proof, err := t.token(m.principal, "atl-principal-proof", "principal-invalid")
+	proof, err := t.token(principalText, "atl-principal-proof", "principal-invalid")
 	if err != nil {
 		return err
 	}
@@ -534,8 +569,21 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 	if proof["aud"] != t.cfg.Origin {
 		return refuse("principal-invalid", "proof issued for another relying party")
 	}
-	if exp, ok := intClaim(proof["exp"]); !ok || now > exp {
+	proofExp, ok := intClaim(proof["exp"])
+	if !ok || now > proofExp {
 		return refuse("principal-invalid", "proof expired")
+	}
+	// Both verified for this agent and this relying party: they are kept, until they expire, so that the agent may
+	// designate them by digest from now on. What the rest of the call does (its amount, its payee) plays no part.
+	if m.mandate != "" {
+		exp := chain[0].exp
+		for _, c := range chain {
+			exp = min(exp, c.exp)
+		}
+		t.hold(HeldMandate, m.mandate, exp, now)
+	}
+	if m.principal != "" {
+		t.hold(HeldPrincipal, m.principal, proofExp, now)
 	}
 	entry := md.scopeFor(m.intent)
 	if entry == nil {

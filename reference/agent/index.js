@@ -25,12 +25,14 @@ export function createAgent({ identity, operator }) {
    *   level (1-4), intent { verb, params? }, mandate (token), principal (token)
    *   provenance       one digest or a list of digests of the records this request follows from (5.5)
    *   operatorByDigest send only the digest of the operator bundle; the relying party must already hold the bundle
+   *   mandateByDigest, principalByDigest  the same for the mandate and for the principal proof (proposed for Draft 0.5,
+   *                    spec/proposals/0.5-by-digest.md): pass the tokens as usual, their digests are sent instead
    *   idempotencyKey   sent and signed as the Idempotency-Key field
    *   now (seconds), ttl (seconds, at most 300), nonce
    * Returns a copy of the request with the ATL headers added.
    */
   function signRequest(request, options = {}) {
-    const { level = 1, mandate, principal, provenance, operatorByDigest = false, idempotencyKey } = options;
+    const { level = 1, mandate, principal, provenance, operatorByDigest = false, mandateByDigest = false, principalByDigest = false, idempotencyKey } = options;
     // An intent is a verb, or { verb, params }, as for tool calls.
     const intent = typeof options.intent === 'string' ? { verb: options.intent } : options.intent;
     const now = options.now ?? Math.floor(Date.now() / 1000);
@@ -42,8 +44,10 @@ export function createAgent({ identity, operator }) {
 
     const members = [['atl-version', { value: ATL_VERSION }], ['agent-id', { value: identity.did }]];
     members.push(operatorByDigest ? ['operator-digest', { value: operatorDigest }] : ['operator', { value: operator }]);
-    if (principal) members.push(['principal', { value: principal }]);
-    if (mandate) members.push(['mandate', { value: mandate }]);
+    // By digest (proposed for Draft 0.5): the relying party must already hold the value, from an earlier request that
+    // carried it inline. If the request is refused, send it once more with the values inline.
+    if (principal) members.push(principalByDigest ? ['principal-digest', { value: sha256(principal) }] : ['principal', { value: principal }]);
+    if (mandate) members.push(mandateByDigest ? ['mandate-digest', { value: sha256(mandate) }] : ['mandate', { value: mandate }]);
     if (intent) {
       const params = Object.fromEntries(Object.entries(intent.params ?? {}).map(([k, v]) => [k, typeof v === 'string' ? tokenOrString(v) : v]));
       members.push(['intent', { value: { token: intent.verb }, params }]);
@@ -78,7 +82,7 @@ export function createAgent({ identity, operator }) {
    * Returns the JSON-RPC request object, ready to send.
    */
   function signToolCall(call, options = {}) {
-    const { level = 1, mandate, principal, provenance, operatorByDigest = false } = options;
+    const { level = 1, mandate, principal, provenance, operatorByDigest = false, mandateByDigest = false, principalByDigest = false } = options;
     const intent = typeof options.intent === 'string' ? options.intent : options.intent?.verb;
     const now = options.now ?? Math.floor(Date.now() / 1000);
     const ttl = options.ttl ?? 60;
@@ -92,7 +96,8 @@ export function createAgent({ identity, operator }) {
     const agentTrust = {
       atlVersion: ATL_VERSION, agentId: identity.did,
       ...(operatorByDigest ? { operatorDigest: b64u(operatorDigest) } : { operator }),
-      ...(principal ? { principal } : {}), ...(mandate ? { mandate } : {}), ...(intent ? { intent } : {}),
+      ...(principal ? (principalByDigest ? { principalDigest: b64u(sha256(principal)) } : { principal }) : {}),
+      ...(mandate ? (mandateByDigest ? { mandateDigest: b64u(sha256(mandate)) } : { mandate }) : {}), ...(intent ? { intent } : {}),
       ...(parents.length ? { provenance: parents.map(b64u) } : {}),
       trustLevel: level, created: now, expires: now + ttl, nonce: options.nonce ?? randomBytes(12).toString('base64url'),
       argumentsDigest: argumentsDigest(args),

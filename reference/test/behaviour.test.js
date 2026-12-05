@@ -6,7 +6,7 @@ import { identityFromSeed, pairwiseIdentity, resolveDid, base58Encode, base58Dec
 import { signToken, verifyToken, decodeToken, TokenError } from '../core/token.js';
 import { issueAnchorAttestation, issueOperatorAttestation, operatorBundle, issueMandate, TYPES } from '../core/issue.js';
 import { createAgent, receiptFromResponse } from '../agent/index.js';
-import { createVerifier, middleware, POLICY_PATH, memoryMandateStore, answerNotPerformed, OUTCOMES, releasesOn } from '../verifier/index.js';
+import { createVerifier, middleware, POLICY_PATH, memoryMandateStore, memoryHeldStore, answerNotPerformed, OUTCOMES, releasesOn } from '../verifier/index.js';
 import { scenario, NOW, ORIGIN, DAY } from '../tools/scenario.js';
 
 const book = { intent: 'book', amount: 28000, currency: 'EUR' };
@@ -522,4 +522,79 @@ test('middleware: a confirmation nobody can give does not use up a single-use ma
     }
     assert.deepEqual(seen, [[202, '?1'], [202, '?1'], [202, '?1']], 'without the release the second attempt is refused: the mandate was used by a call that never ran');
   } finally { server.close(); }
+});
+
+// ---------------------------------------------------------------- mandate and principal proof by digest (proposed for Draft 0.5)
+
+test('by digest: a held value is verified again each time - it expires, it stays bound to its agent, and a store that lies is not believed', async () => {
+  const s = scenario();
+  let clock = NOW;
+  const held = memoryHeldStore();
+  const options = (extra = {}) => ({ ...s.verifierOptions(), now: () => clock, heldStore: held, classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }), ...extra });
+  const verifier = createVerifier(options());
+  const mandate = s.mandate({ jti: 'held-1' }), principal = s.proof(); // the mandate expires at NOW + 1 day
+  const send = (agent, o) => verifier.verify(agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...o }));
+  const byDigest = { mandateByDigest: true, principalByDigest: true };
+
+  assert.equal((await send(s.agent, byDigest)).reason, 'mandate-unknown', 'control: nothing is held yet');
+  assert.equal((await send(s.agent, {})).decision, 'accept');
+  assert.equal(held.size(), 2, 'the mandate and the principal proof are held');
+  const r = await send(s.agent, { ...byDigest, operatorByDigest: true });
+  assert.equal(r.decision, 'accept');
+  assert.ok(r.receipt, 'a request by digest gets its receipt like any other');
+
+  // Another agent that learned the digests gains nothing: the held mandate names its agent and its key.
+  assert.equal((await send(s.subAgent, byDigest)).reason, 'mandate-invalid');
+
+  // A second verifier of the same relying party knows them only if it shares the store.
+  const alone = createVerifier(options({ heldStore: memoryHeldStore() }));
+  assert.equal((await alone.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...byDigest }))).reason, 'mandate-unknown');
+  const sharing = createVerifier(options());
+  assert.equal((await sharing.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...byDigest }))).decision, 'accept');
+
+  // A store that returns something else for a digest is not believed.
+  const lying = createVerifier(options({ heldStore: { get: (kind) => (kind === 'mandate' ? s.mandate({ jti: 'another' }) : principal), put() {} } }));
+  assert.equal((await lying.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...byDigest }))).reason, 'mandate-unknown');
+  const lyingAboutPrincipal = createVerifier(options({ heldStore: { get: (kind) => (kind === 'mandate' ? mandate : s.proof({ exp: NOW + 5 })), put() {} } }));
+  assert.equal((await lyingAboutPrincipal.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...byDigest }))).reason, 'principal-unknown');
+
+  // Time passes. The memory store drops what has expired; a store that kept it anyway changes nothing, because the
+  // mandate is verified again and it has expired.
+  clock = NOW + DAY + 1;
+  assert.equal((await send(s.agent, byDigest)).reason, 'mandate-unknown');
+  const hoarding = createVerifier(options({ heldStore: { get: (kind) => (kind === 'mandate' ? mandate : principal), put() {} } }));
+  assert.equal((await hoarding.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: clock, ...byDigest }))).reason, 'mandate-expired');
+});
+
+test('by digest: a member is given once, and a mandate that did not verify is not held', async () => {
+  const s = scenario();
+  const held = memoryHeldStore();
+  const verifier = createVerifier({ ...s.verifierOptions(), heldStore: held, classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }) });
+  const sign = (o) => s.agent.signRequest(post(), l2(s, o));
+  // Both forms of one member: malformed, whichever member it is.
+  for (const extra of ['mandate-digest=:' + Buffer.alloc(32, 1).toString('base64') + ':', 'principal-digest=:' + Buffer.alloc(32, 1).toString('base64') + ':']) {
+    const r = sign({});
+    r.headers['agent-trust'] += ', ' + extra;
+    assert.equal((await verifier.verify(r)).reason, 'malformed', extra);
+  }
+  // A digest of the wrong length is malformed, not unknown.
+  const short = sign({ mandateByDigest: true });
+  short.headers['agent-trust'] = short.headers['agent-trust'].replace(/mandate-digest=:[^:]+:/, 'mandate-digest=:' + Buffer.alloc(16, 1).toString('base64') + ':');
+  assert.equal((await verifier.verify(short)).reason, 'malformed');
+  assert.equal(held.size(), 0, 'control: nothing has been held so far');
+
+  // Refused for its audience: not held. Refused for its amount only: held, because the mandate itself verified.
+  const elsewhere = s.mandate({ audience: 'https://other.example', jti: 'elsewhere' });
+  assert.equal((await verifier.verify(sign({ mandate: elsewhere }))).reason, 'wrong-audience');
+  assert.equal(held.size(), 0);
+  const small = s.mandate({ jti: 'small', scope: [{ intent: 'book', maxAmount: 100, currency: 'EUR' }] });
+  assert.equal((await verifier.verify(sign({ mandate: small }))).reason, 'limit-exceeded');
+  assert.equal(held.size(), 2);
+  assert.equal((await verifier.verify(sign({ mandate: small, mandateByDigest: true, principalByDigest: true }))).reason, 'limit-exceeded', 'by digest it is the same mandate, with the same limit');
+
+  // The store is bounded.
+  const tiny = memoryHeldStore(2);
+  for (let i = 0; i < 5; i++) tiny.put('mandate', 'd' + i, 'm' + i, NOW + DAY * 400);
+  assert.ok(tiny.size() <= 2 && tiny.get('mandate', 'd4') === 'm4');
+  assert.equal(tiny.get('principal', 'd4'), null, 'kinds are separate');
 });
