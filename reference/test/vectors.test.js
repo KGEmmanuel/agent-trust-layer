@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createPublicKey } from 'node:crypto';
-import { createVerifier } from '../verifier/index.js';
-import { buildVectors, annotate, buildMcpVectors, buildJcsVectors } from '../tools/make-vectors.js';
+import { createVerifier, OUTCOMES, releasesOn } from '../verifier/index.js';
+import { buildVectors, annotate, buildMcpVectors, buildJcsVectors, buildReleaseVectors } from '../tools/make-vectors.js';
 import { canonicalize } from '../core/jcs.js';
 
 const load = (n) => JSON.parse(readFileSync(new URL('../../test-vectors/' + n, import.meta.url), 'utf8'));
@@ -55,3 +55,38 @@ test('JCS: every case canonicalizes as recorded, in UTF-16 order, and non-finite
   assert.ok(keys.indexOf('\u{1F600}') < keys.indexOf('\uE000'), 'the emoji (D83D...) sorts before U+E000');
   assert.throws(() => canonicalize({ x: Infinity }));
 });
+
+// ---------------------------------------------------------------- release vectors (proposed for Draft 0.5)
+
+const releaseFile = load('release-vectors.json');
+
+test('the release vector file is the one the generator produces, and its outcome table is the implementation\'s', () => {
+  assert.deepEqual(releaseFile, JSON.parse(JSON.stringify(buildReleaseVectors())));
+  assert.deepEqual(releaseFile.outcomes, { ...OUTCOMES });
+  const steps = releaseFile.sequences.flatMap((q) => q.steps);
+  assert.ok(releaseFile.sequences.length >= 8 && steps.length >= 20, 'control: the file is not empty');
+  // Control: the file exercises a release, a non-release for each outcome that keeps the spend, a replay and a repeat.
+  assert.ok(steps.some((x) => x.expect.released === true) && steps.some((x) => x.outcome === 'timeout') && steps.some((x) => x.outcome === 'unknown-error'));
+  assert.ok(steps.some((x) => x.expect.reason === 'replay') && steps.some((x) => 'releaseAgain' in x) && steps.some((x) => x.expect.decision === 'confirm'));
+});
+
+for (const q of releaseFile.sequences) {
+  test(`release sequence ${q.name}: ${q.about}`, async () => {
+    let action = null;
+    const verifier = createVerifier({ ...releaseFile.relyingParty, now: () => releaseFile.now, classify: () => action });
+    const results = [];
+    for (const [i, x] of q.steps.entries()) {
+      if ('releaseAgain' in x) {
+        assert.equal(await verifier.release(results[x.releaseAgain]), x.expect.released, `step ${i}: ${x.about}`);
+        results.push(null);
+        continue;
+      }
+      action = x.action;
+      const r = await verifier.verifyToolCall(x.message);
+      results.push(r);
+      assert.deepEqual({ decision: r.decision, level: r.level, reason: r.reason }, { decision: x.expect.decision, level: x.expect.level, reason: x.expect.reason }, `step ${i}: ${x.about} ${r.detail ?? ''}`);
+      const released = r.decision !== 'refuse' && releasesOn(x.outcome) ? await verifier.release(r) : false;
+      assert.equal(released, x.expect.released, `step ${i}: ${x.about}`);
+    }
+  });
+}

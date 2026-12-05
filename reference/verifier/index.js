@@ -64,11 +64,17 @@ export function memoryNonceStore() {
  */
 export function memoryMandateStore() {
   const state = new Map(); // jti -> { used, spent: { intent: amount }, exp }
-  const released = new Map(); // id of a spend already given back -> when to forget it
+  const spends = new Map(); // id of a spend -> { entries, exp }: what one accepted request cost, so that it can be given back
   const blocked = (e, s) => (e.use === 'single' ? s.used > 0 : e.use === 'budget' && e.max != null ? (s.spent[e.intent] ?? 0) + e.amount > e.max : false);
   return {
-    consume(entries, now) {
+    /**
+     * Spends every mandate of the chain or none. With `id`, the spend is recorded under it, so that release(id) can give
+     * exactly this back; an id already recorded is refused.
+     */
+    consume(entries, now, id = null) {
       for (const [k, s] of state) if (s.exp < now) state.delete(k);
+      for (const [k, r] of spends) if (r.exp < now) spends.delete(k);
+      if (id != null && spends.has(id)) return false;
       const rows = entries.map((e) => [e, state.get(e.jti) ?? { used: 0, spent: {}, exp: e.exp }]);
       if (rows.some(([e, s]) => blocked(e, s))) return false;
       for (const [e, s] of rows) {
@@ -76,25 +82,32 @@ export function memoryMandateStore() {
         if (e.use === 'budget' && e.max != null) s.spent[e.intent] = (s.spent[e.intent] ?? 0) + e.amount;
         state.set(e.jti, s);
       }
+      if (id != null) spends.set(id, { entries: entries.map((e) => ({ ...e })), exp: Math.max(now, ...entries.map((e) => e.exp)) });
       return true;
     },
     /**
-     * Gives back what one accepted request spent (proposed for Draft 0.5, spec/proposals/0.5-release.md): on every mandate
-     * of the chain or on none, at most once for an id, never below zero. Call it only when the action is KNOWN not to have
-     * taken place; a request whose outcome is unknown stays spent.
+     * Gives back the spend recorded under `id` (proposed for Draft 0.5, spec/proposals/0.5-release.md), and forgets it:
+     * on every mandate of its chain or on none, at most once, never below zero. What comes back is what was RECORDED;
+     * `entries` only names the mandates concerned, and an amount in it is ignored. False when no spend is recorded under
+     * `id`: it never was, or it was already given back. Throws when the recorded mandates are not all named.
+     * Call it only when the action is KNOWN not to have taken place; a request whose outcome is unknown stays spent.
      */
     release(id, entries, now) {
-      for (const [k, exp] of released) if (exp < now) released.delete(k);
-      if (released.has(id)) return false;
-      for (const e of entries) {
+      const rec = spends.get(id);
+      if (!rec) return false;
+      const named = new Set(entries.map((e) => e.jti));
+      if (!rec.entries.every((e) => named.has(e.jti))) throw new Error('the release does not name the mandates its spend was recorded on');
+      spends.delete(id);
+      for (const e of rec.entries) {
         const s = state.get(e.jti);
         if (!s) continue; // the mandate expired meanwhile: nothing is left to give back
         if (s.used > 0) s.used -= 1;
         if (e.use === 'budget' && e.max != null) s.spent[e.intent] = Math.max((s.spent[e.intent] ?? 0) - e.amount, 0);
       }
-      released.set(id, Math.max(now, ...entries.map((e) => e.exp)));
       return true;
     },
+    /** What the store holds for a mandate, for tests and audits: { used, spent } or null. */
+    peek(jti, intent) { const s = state.get(jti); return s ? { used: s.used, spent: s.spent[intent] ?? 0 } : null; },
   };
 }
 
@@ -136,6 +149,7 @@ export function createVerifier(options) {
   if (typeof classify !== 'function') throw new Error('classify is required: the relying party qualifies each action itself (5.4 b)');
   const anchors = new Set(trustAnchors), issuers = new Set(principalIssuers);
   const operators = operatorCache; // digest (hex) -> operator bundle already verified once
+  const canRelease = typeof mandateStore.release === 'function';
 
   const token = (text, type, code) => {
     let p;
@@ -377,6 +391,7 @@ export function createVerifier(options) {
 
   async function decide(ctx, action, refusal, now) {
     const rule = policy[action.intent] ?? policy['*'];
+    let spendId = null;
     const result = { decision: 'refuse', level: ctx.level, reason: null, required: null, intent: action.intent ?? null, agent: ctx.agent ?? null, operator: ctx.operator ?? null, limits: null, receipt: null, via: ctx.via ?? null };
     // `agent` and `operator` are what the request CLAIMS. `identified` says the claim was verified (signature and operator
     // attestation), and stays true when the request is refused afterwards, for example for a revoked agent or a bad mandate.
@@ -385,12 +400,12 @@ export function createVerifier(options) {
     else if (!rule || !isInt(rule.minLevel)) result.reason = 'no-policy';
     else if (ctx.level < rule.minLevel) { result.reason = 'insufficient-level'; result.required = rule.minLevel; }
     // Everything else passed: only now is the mandate spent, all mandates of the chain or none (5.3).
-    else if (ctx.consumption && !(await mandateStore.consume(ctx.consumption, now))) { result.level = 0; result.reason = 'mandate-exhausted'; }
+    else if (ctx.consumption && !(await mandateStore.consume(ctx.consumption, now, (spendId = canRelease ? randomBytes(16).toString('hex') : null)))) { result.level = 0; result.reason = 'mandate-exhausted'; }
     else if (rule.confirm) result.decision = 'confirm';
     else if (rule.limits) { result.decision = 'accept-with-limits'; result.limits = rule.limits; }
     else result.decision = 'accept';
     // Any decision other than a refusal got past the spend above: remember what it cost, so that it can be given back.
-    if (ctx.consumption && result.decision !== 'refuse') result[SPENT] = { id: randomBytes(16).toString('hex'), entries: ctx.consumption };
+    if (ctx.consumption && result.decision !== 'refuse') result[SPENT] = { id: spendId, entries: ctx.consumption };
     // 8.3: a signed receipt for every accepted or confirmation-pending request at L2 or above.
     if (identity && ctx.claimed >= 2 && ctx.requestDigest && (result.decision !== 'refuse' || receiptOnRefuse)) {
       result.receipt = signToken(TYPES.receipt, { request: ctx.requestDigest, decision: result.decision, level: result.level, time: now, prev: ctx.provenance ?? [] }, identity);
@@ -453,7 +468,7 @@ export function createVerifier(options) {
   async function release(result) {
     const spent = result?.[SPENT];
     if (!spent) return false;
-    if (typeof mandateStore.release !== 'function') throw new Error('the mandate store does not implement release');
+    if (!canRelease || spent.id == null) throw new Error('the mandate store does not implement release');
     return (await mandateStore.release(spent.id, spent.entries, clock())) === true;
   }
 
@@ -513,6 +528,38 @@ export function middleware(verifier, { onConfirm, maxBody = 1 << 20 } = {}) {
  * applications. As for HTTP, it says which level is required and never which verification failed.
  */
 export const MCP_REFUSED = -32001;
+
+/**
+ * The statement that an action did NOT take place, and the acknowledgement that its spend was given back, as they travel
+ * inside a JSON-RPC answer (proposed for Draft 0.5). META_ACTION is the SERVER's: in result._meta of a result, or in
+ * error.data of an error, with the value NOT_PERFORMED. META_RELEASED is the RELYING PARTY's, set to true in the same place.
+ * Over HTTP the same two are the headers Atl-Action: not-performed and Agent-Trust-Released: ?1.
+ */
+export const NOT_PERFORMED = 'not-performed', META_ACTION = 'agentTrustAction', META_RELEASED = 'agentTrustReleased';
+
+/**
+ * Whether a JSON-RPC answer carries the server's own statement that it did not carry the call out. An answer that is
+ * merely an error (a JSON-RPC error, a result with isError) says nothing: the tool may have failed after acting.
+ */
+export function answerNotPerformed(answer) {
+  if (answer?.result && typeof answer.result === 'object') return answer.result._meta?.[META_ACTION] === NOT_PERFORMED;
+  if (answer?.error && typeof answer.error === 'object') return answer.error.data !== null && typeof answer.error.data === 'object' && answer.error.data[META_ACTION] === NOT_PERFORMED;
+  return false;
+}
+
+/**
+ * The outcomes a relying party can observe for an action it accepted, and whether each gives the spend back. This table
+ * IS the rule of the proposal: only what is KNOWN not to have taken place is given back.
+ */
+export const OUTCOMES = Object.freeze({
+  performed: false, // it ran
+  'not-sent': true, // the relying party could not deliver the request to what performs it
+  'not-performed': true, // what performs it said, itself, that it did not
+  'confirmation-unavailable': true, // a confirmation was required and none could be obtained: the relying party stopped it
+  'unknown-error': false, // an error with no statement: it may have run
+  'timeout': false, // delivered, no answer: it may have run
+});
+export const releasesOn = (outcome) => { if (!(outcome in OUTCOMES)) throw new Error('unknown outcome: ' + outcome); return OUTCOMES[outcome]; };
 export function mcpRefusal(id, result) {
   return { jsonrpc: '2.0', id: id ?? null, error: { code: MCP_REFUSED, message: result.decision === 'confirm' ? 'confirmation-required' : 'refused', ...(result.required != null ? { data: { requiredLevel: result.required } } : {}) } };
 }

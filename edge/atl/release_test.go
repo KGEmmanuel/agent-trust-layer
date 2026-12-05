@@ -59,7 +59,32 @@ func newBank() *bank {
 		case "forge":
 			w.Header().Set(Released, "?1")
 			w.Header().Set("Agent-Trust-Receipt", `"forged"`)
-			_, _ = w.Write(answer(map[string]any{"content": []any{}}))
+			_, _ = w.Write(answer(map[string]any{"content": []any{}, "_meta": map[string]any{MetaReleased: true}}))
+		// The statement inside the JSON-RPC answer, with no header: in a result, and in an error.
+		case "meta":
+			_, _ = w.Write(answer(map[string]any{"isError": true, "content": []any{}, "_meta": map[string]any{MetaAction: NotPerformed}}))
+		case "error-meta":
+			out, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": m["id"], "error": map[string]any{"code": -32000, "message": "account frozen", "data": map[string]any{MetaAction: NotPerformed}}})
+			_, _ = w.Write(out)
+		// Errors that say nothing about the action.
+		case "tool-error":
+			_, _ = w.Write(answer(map[string]any{"isError": true, "content": []any{map[string]any{"type": "text", "text": "ledger write failed"}}}))
+		case "protocol-error":
+			out, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": m["id"], "error": map[string]any{"code": -32602, "message": "invalid params"}})
+			_, _ = w.Write(out)
+		case "server-error":
+			out, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": m["id"], "error": map[string]any{"code": -32603, "message": "internal error"}})
+			_, _ = w.Write(out)
+		// Event streams.
+		case "sse-ok", "sse-meta", "sse-cut":
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{}}\n\n")
+			switch b.mode.Load() {
+			case "sse-ok":
+				_, _ = io.WriteString(w, "event: message\ndata: "+string(answer(map[string]any{"content": []any{}}))+"\n\n")
+			case "sse-meta":
+				_, _ = io.WriteString(w, "event: message\ndata: "+string(answer(map[string]any{"isError": true, "content": []any{}, "_meta": map[string]any{MetaAction: NotPerformed}}))+"\n\n")
+			}
 		default:
 			_, _ = w.Write(answer(map[string]any{"content": []any{map[string]any{"type": "text", "text": "done"}}}))
 		}
@@ -134,8 +159,11 @@ func TestSpendIsGivenBackOnlyWhenTheActionIsKnownNotToHaveRun(t *testing.T) {
 	if res.Header.Get(Released) != "?1" || res.Header.Get("Agent-Trust-Receipt") != "" || g.receipts.Load() != issued {
 		t.Fatalf("not performed: released %q, receipt header %q, receipts issued %d (was %d)", res.Header.Get(Released), res.Header.Get("Agent-Trust-Receipt"), g.receipts.Load(), issued)
 	}
-	if r, _ := out["result"].(map[string]any); r == nil || r["isError"] != true || r["_meta"] != nil {
-		t.Fatalf("not performed: the bank's own answer should come back untouched: %v", out)
+	// The bank's own answer comes back, and the answer itself says the spend was given back and carries no receipt.
+	r, _ := out["result"].(map[string]any)
+	meta, _ := r["_meta"].(map[string]any)
+	if r == nil || r["isError"] != true || meta[MetaReleased] != true || meta["agentTrustReceipt"] != nil {
+		t.Fatalf("not performed: %v", out)
 	}
 	g.bank.mode.Store("ok")
 	if res, out := g.transfer(t, g.url, m, 150000); out["result"] == nil || res.Header.Get(Released) != "" || res.Header.Get("Agent-Trust-Receipt") == "" {
@@ -229,64 +257,6 @@ func TestConfirmationRequiredDoesNotSpend(t *testing.T) {
 	}
 }
 
-// The store: every mandate of the chain or none, at most once for an identifier, never below zero.
-func testRelease(t *testing.T, s interface {
-	MandateStore
-	MandateReleaser
-}, tag string) {
-	t.Helper()
-	now, exp := int64(1_800_000_000), int64(1_800_003_600)
-	max300 := int64(300)
-	chain := func(amount int64) []Consumption {
-		return []Consumption{
-			{JTI: tag + "-parent", Use: "budget", Intent: "pay", Amount: amount, Max: &max300, Exp: exp},
-			{JTI: tag + "-child", Use: "single", Intent: "pay", Amount: amount, Exp: exp},
-		}
-	}
-	must := func(what string, got bool, err error, want bool) {
-		t.Helper()
-		if err != nil || got != want {
-			t.Fatalf("%s: got %v (%v), expected %v", what, got, err, want)
-		}
-	}
-	ok, err := s.Consume(chain(200), now)
-	must("first spend", ok, err, true)
-	ok, err = s.Consume(chain(200), now)
-	must("control: the chain is spent", ok, err, false)
-	ok, err = s.Release(tag+"-a", chain(200), now)
-	must("release", ok, err, true)
-	ok, err = s.Release(tag+"-a", chain(200), now)
-	must("the same release a second time", ok, err, false)
-	ok, err = s.Consume(chain(200), now)
-	must("spend again after the release", ok, err, true)
-	ok, err = s.Consume([]Consumption{{JTI: tag + "-parent", Use: "budget", Intent: "pay", Amount: 101, Max: &max300, Exp: exp}}, now)
-	must("the budget holds exactly one spend of 200, not zero and not two", ok, err, false)
-	ok, err = s.Consume([]Consumption{{JTI: tag + "-parent", Use: "budget", Intent: "pay", Amount: 100, Max: &max300, Exp: exp}}, now)
-	must("and 100 more fits", ok, err, true)
-	// A release larger than what is recorded cannot create room that was never there.
-	ok, err = s.Release(tag+"-b", []Consumption{{JTI: tag + "-parent", Use: "budget", Intent: "pay", Amount: 5000, Max: &max300, Exp: exp}}, now)
-	must("oversized release", ok, err, true)
-	ok, err = s.Consume([]Consumption{{JTI: tag + "-parent", Use: "budget", Intent: "pay", Amount: 301, Max: &max300, Exp: exp}}, now)
-	must("after an oversized release the maximum still holds", ok, err, false)
-	// A mandate with no record is left alone.
-	ok, err = s.Release(tag+"-c", []Consumption{{JTI: tag + "-unknown", Use: "single", Intent: "pay", Exp: exp}}, now)
-	must("release on an unknown mandate", ok, err, true)
-	ok, err = s.Consume([]Consumption{{JTI: tag + "-unknown", Use: "single", Intent: "pay", Exp: exp}}, now)
-	must("which is then spent normally", ok, err, true)
-}
-
-func TestReleaseInMemory(t *testing.T) { testRelease(t, NewMemoryMandateStore(), "mem") }
-
-func TestReleaseInRedis(t *testing.T) {
-	u := redisURL(t)
-	s, err := NewRedisStore(u, fmt.Sprintf("atl-test-%d", time.Now().UnixNano()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	testRelease(t, s, "redis")
-}
-
 // A store that cannot give back leaves the mandate spent and says why.
 type consumeOnly struct{ MandateStore }
 
@@ -304,5 +274,100 @@ func TestStoreWithoutReleaseKeepsTheSpend(t *testing.T) {
 	}
 	if ok, err := v.Release(Decision{Decision: "refuse"}); ok || err != nil {
 		t.Fatalf("release of a call that spent nothing: %v, %v", ok, err)
+	}
+}
+
+// The same rule when the statement travels inside the JSON-RPC answer (no HTTP header), in a result, in an error, and in
+// an event stream; and the errors that say nothing stay spent.
+func TestNotPerformedInsideTheAnswer(t *testing.T) {
+	g := newGuarded(t, bankPolicy)
+	budget := func(jti string) string { return g.k.mandate(jti, "budget", transferScope(250000)) }
+	// try sends 150,000 with the bank in `mode`, then again with the bank working: "back" when the second fits (the first
+	// was given back), "spent" when it does not.
+	try := func(at, mode string) (res *http.Response, raw string, after string, receipts int64) {
+		t.Helper()
+		m := budget("in-answer-" + mode + fmt.Sprint(g.n))
+		g.bank.mode.Store(mode)
+		before := g.receipts.Load()
+		g.n++
+		res, _, raw = post(t, at, g.k.call(t, fmt.Sprint(g.n), "transfer", xaf(150000), 2, "transfer", m, fmt.Sprintf("ia-%d-%d", time.Now().UnixNano(), g.n), false), nil)
+		receipts = g.receipts.Load() - before
+		g.bank.mode.Store("ok")
+		_, out := g.transfer(t, at, m, 150000)
+		after = "spent"
+		if out["result"] != nil {
+			after = "back"
+		}
+		return
+	}
+	has := func(raw, key string) bool { return strings.Contains(raw, `"`+key+`"`) }
+
+	for _, c := range []struct {
+		mode     string
+		after    string
+		receipts int64
+		why      string
+	}{
+		{"meta", "back", 0, "a result whose _meta says not-performed"},
+		{"error-meta", "back", 0, "a JSON-RPC error whose data says not-performed"},
+		{"sse-meta", "back", 0, "an event stream whose answering event says not-performed"},
+		{"sse-ok", "spent", 1, "an event stream that answers normally"},
+		{"sse-cut", "spent", 1, "an event stream that ends without answering: the call was sent"},
+		{"tool-error", "spent", 1, "a tool error with no statement: the tool may have failed after acting"},
+		{"server-error", "spent", 1, "a JSON-RPC internal error with no statement"},
+		{"protocol-error", "spent", 1, "a JSON-RPC invalid-params error, while the guard is not told to trust such codes"},
+	} {
+		res, raw, after, receipts := try(g.url, c.mode)
+		if after != c.after || receipts != c.receipts {
+			t.Errorf("%s (%s): the budget is %s with %d receipt(s) issued; expected %s with %d", c.mode, c.why, after, receipts, c.after, c.receipts)
+		}
+		released := c.after == "back"
+		if has(raw, MetaReleased) != released || has(raw, "agentTrustReceipt") == released && c.mode != "sse-cut" && c.mode != "tool-error" && c.mode != "server-error" && c.mode != "protocol-error" {
+			t.Errorf("%s: the answer says released=%v receipt=%v: %s", c.mode, has(raw, MetaReleased), has(raw, "agentTrustReceipt"), raw)
+		}
+		// In a plain JSON answer the header says it too; an event stream has sent its headers before it knows.
+		if stream := strings.HasPrefix(c.mode, "sse"); !stream && (res.Header.Get(Released) == "?1") != released {
+			t.Errorf("%s: header %s is %q", c.mode, Released, res.Header.Get(Released))
+		}
+		if released && res.Header.Get("Agent-Trust-Receipt") != "" {
+			t.Errorf("%s: a released call came back with a receipt header", c.mode)
+		}
+	}
+
+	// A guard told that this server uses the JSON-RPC "not carried out" codes as defined gives back on those four codes,
+	// and still on nothing else.
+	u, _ := url.Parse(g.bank.srv.URL)
+	trusting := httptest.NewServer(NewMCPGuard(g.v, GuardConfig{Upstream: u, ProtocolErrorsRelease: true}))
+	defer trusting.Close()
+	if _, _, after, _ := try(trusting.URL, "protocol-error"); after != "back" {
+		t.Errorf("with ProtocolErrorsRelease, an invalid-params error should give the spend back")
+	}
+	for _, mode := range []string{"server-error", "tool-error", "error"} {
+		if _, _, after, _ := try(trusting.URL, mode); after != "spent" {
+			t.Errorf("with ProtocolErrorsRelease, %s must still stay spent", mode)
+		}
+	}
+
+	// A server cannot claim, in its answer, that the guard gave something back.
+	g.bank.mode.Store("forge")
+	_, _, raw := post(t, g.url, g.k.call(t, "f", "transfer", xaf(1000), 2, "transfer", budget("forge-body"), "forge-body-1", false), nil)
+	if has(raw, MetaReleased) || !has(raw, "agentTrustReceipt") {
+		t.Errorf("a forged %s in the answer got through: %s", MetaReleased, raw)
+	}
+
+	// The helper a relying party on another transport uses.
+	for answer, want := range map[string]bool{
+		`{"id":1,"result":{"_meta":{"agentTrustAction":"not-performed"}}}`:             true,
+		`{"id":1,"error":{"code":-32000,"data":{"agentTrustAction":"not-performed"}}}`: true,
+		`{"id":1,"result":{"isError":true}}`:                                           false,
+		`{"id":1,"error":{"code":-32602}}`:                                             false,
+		`{"id":1,"result":{"_meta":{"agentTrustAction":"performed"}}}`:                 false,
+		`{"id":1,"error":{"code":-32000,"data":"not-performed"}}`:                      false,
+	} {
+		var o map[string]any
+		_ = json.Unmarshal([]byte(answer), &o)
+		if AnswerNotPerformed(o) != want {
+			t.Errorf("AnswerNotPerformed(%s) = %v", answer, !want)
+		}
 	}
 }

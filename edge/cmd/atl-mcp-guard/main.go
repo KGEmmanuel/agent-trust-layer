@@ -49,6 +49,8 @@ type fileConfig struct {
 	Revoked          []string            `json:"revoked"`
 	ReceiptOnRefuse  bool                `json:"receiptOnRefuse"`
 	MaxBody          int64               `json:"maxBody"`
+	// ReleaseOnProtocolError: see atl.GuardConfig.ProtocolErrorsRelease. Off unless set.
+	ReleaseOnProtocolError bool `json:"releaseOnProtocolError"`
 	// RevocationFeed: a revocation list fetched whole and cached (5.2), for example the ATL Gateway's
 	// https://atl.cognitagrc.io/revocations/<tenant id>, signed by the tenant's key (issuer).
 	RevocationFeed *struct {
@@ -172,7 +174,7 @@ func main() {
 		port = "8080"
 	}
 	logger := log.New(os.Stderr, "atl-mcp-guard ", log.LstdFlags|log.LUTC)
-	gc := atl.GuardConfig{Upstream: up, MaxBody: c.MaxBody, Logger: logger}
+	gc := atl.GuardConfig{Upstream: up, MaxBody: c.MaxBody, Logger: logger, ProtocolErrorsRelease: c.ReleaseOnProtocolError}
 	ledgerName := "not sent"
 	if c.Ledger != nil {
 		key := os.Getenv("ATL_MCP_GUARD_LEDGER_KEY")

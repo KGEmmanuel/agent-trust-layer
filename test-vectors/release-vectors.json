@@ -1,0 +1,1084 @@
+{
+  "note": "Release vectors, PROPOSED for ATL-0001 Draft 0.5 (spec/proposals/0.5-release.md): not part of Draft 0.4. Sequences of MCP tool calls to one relying party, with the outcome it observes for each accepted action. All keys are public test keys.",
+  "now": 1796115600,
+  "server": "https://hotel.example",
+  "relyingParty": {
+    "origin": "https://hotel.example",
+    "trustAnchors": [
+      "did:key:z6MkqsRAPcTSed9qYCUv2TFSpHL3mr1GegKzRB84vSudnjSp"
+    ],
+    "principalIssuers": [
+      "did:key:z6Mkg6ZDg8AsSSLkiAJAQpv9h7n7Qh1G1K7AubqxH7YEoaFf"
+    ],
+    "policy": {
+      "read": {
+        "minLevel": 0
+      },
+      "search": {
+        "minLevel": 1
+      },
+      "book": {
+        "minLevel": 2
+      },
+      "submit": {
+        "minLevel": 2,
+        "limits": {
+          "perHour": 10
+        }
+      },
+      "contact": {
+        "minLevel": 2,
+        "confirm": true
+      },
+      "pay": {
+        "minLevel": 3,
+        "confirm": true
+      }
+    }
+  },
+  "outcomes": {
+    "performed": false,
+    "not-sent": true,
+    "not-performed": true,
+    "confirmation-unavailable": true,
+    "unknown-error": false,
+    "timeout": false
+  },
+  "sequences": [
+    {
+      "name": "budget-not-performed",
+      "about": "An action the server says it did not carry out is given back: the budget then covers one action, and only one",
+      "steps": [
+        {
+          "about": "EUR 180; the server states it did not carry it out",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-1",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.83TuvGZsVf-tRoCiTCi2PlkllTEwKByvfHyBedOV6qkPCQi4ZOTdM5HFKhWePx_Xp3kCsg79klVNqOAHulYYBg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-1",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "jGw32vDtZmEKQUs4gHZ6-iY_2-8uk1Lcp1fahMEyG6vRIIx6ezXsaUXS3b5Ywt-kDkwOu-WNm_cO25mXhAQlDg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "not-performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "EUR 180 again, freshly signed: it fits, because the first was given back",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-2",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.83TuvGZsVf-tRoCiTCi2PlkllTEwKByvfHyBedOV6qkPCQi4ZOTdM5HFKhWePx_Xp3kCsg79klVNqOAHulYYBg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-2",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "PB4yp-HUYg6ls3EvVqCu1kEl870LrgzSOCxb03GGm-UO37O4IEFb69CcqzdbpxQDnPGO4dg1hRDlT9Bx9Zz5Ag"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "a third EUR 180 does not fit: the one that ran still counts",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-3",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.83TuvGZsVf-tRoCiTCi2PlkllTEwKByvfHyBedOV6qkPCQi4ZOTdM5HFKhWePx_Xp3kCsg79klVNqOAHulYYBg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-3",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "HK2AxSVQTbUmIKmtLXWEUUJIQ_G8vx4g197anjmlOMPCrE_Db3GRWCd2UklPGFXlk7ds_h1ITy1GTxMyyGBqBw"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "budget-timeout",
+      "about": "A request that was delivered and never answered may have run: it stays spent",
+      "steps": [
+        {
+          "about": "EUR 180; delivered, no answer",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-4",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTIiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6s5_O4pbCnBub3DyKNrbdn__zbm1jCTId4aX6cbVHn-dRI6nm8J7hS2WNJOSNnJOnCxngNhjDUyCbbvjdxwZBw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-4",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "hmgpiQZS8uNkpYNI-uFetWEzHRpvmZbhFNtos28DWX-a8-uGKgdAYmfWsPqRE-a8excd1xeSL4vODoaW7G7vDQ"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "timeout",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "EUR 180 again does not fit",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-5",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTIiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6s5_O4pbCnBub3DyKNrbdn__zbm1jCTId4aX6cbVHn-dRI6nm8J7hS2WNJOSNnJOnCxngNhjDUyCbbvjdxwZBw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-5",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "Pt4rIbtMhXhM9vay8V4v84Aupu7D39Aa6uAwldJkerxBD9SiUv2EMbhonXsc_YuQRz1IHqxDNLONb3GvED3lBA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "budget-unknown-error",
+      "about": "An error with no statement (a bare 500, a tool error) may follow a partial effect: it stays spent",
+      "steps": [
+        {
+          "about": "EUR 180; the server answers an error and says nothing about the action",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-6",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTMiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.vtBNdg-GxkSay40oDuT1lPmJNiZUwC7a_pmL8sBWGe3o6XvO7-EqjbsvfhFi_3rsxpiKepcfeJEjFBJTAmDzCQ",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-6",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "K5Q9hmTxhZUqHzKneIMYXv0JWtyn2pyrvLMI0EJBBv1YBshL76z_R6jg_B9WDjV5ddEbWw0RKjrrgIDoj41zCQ"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "unknown-error",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "EUR 180 again does not fit",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-7",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTMiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.vtBNdg-GxkSay40oDuT1lPmJNiZUwC7a_pmL8sBWGe3o6XvO7-EqjbsvfhFi_3rsxpiKepcfeJEjFBJTAmDzCQ",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-7",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "XuzK4bnWkJqCR3_-QsTBQ_4SliPG5M6AXtoqC0zBMzHDpBiaetVjk7g5b-D_Zaa0fbSHRIeSjJ0RblSUKPxNAA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "budget-not-sent",
+      "about": "A request the relying party could not deliver to what performs it is given back",
+      "steps": [
+        {
+          "about": "EUR 180; never delivered",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-8",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTQiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.2ei0ShtGiIB9lksode546oN8LZIZybAFh8Z9L8b2XZxOCcnpmwl7V6-NKguvqy3GH6kwr5kdiWHPW43hN1SjAg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-8",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "hDyn73BgvnQK6Ju6q5npHVMZh2lXtA7y-KKWm2Ehw7J_oraoObfnkrmI8uDYV6vd7c5MGCRGeTut57-76xktAQ"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "not-sent",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "EUR 180 again fits",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-9",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTQiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.2ei0ShtGiIB9lksode546oN8LZIZybAFh8Z9L8b2XZxOCcnpmwl7V6-NKguvqy3GH6kwr5kdiWHPW43hN1SjAg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-9",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "s7JQhvHRHCygzOk9h9agsX6omNBlRNL7KtmZkQpeeeBZyUh7FulVPgVb9LrRwkK6Qc8XvZrChPGcWiKPmMudBg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "single-replay-after-release",
+      "about": "A released request is still a replay: only a freshly signed request can use what was given back",
+      "steps": [
+        {
+          "about": "a single-use mandate; the server states it did not carry the action out",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-10",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtc2luZ2xlLTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJzaW5nbGUiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6uOl0eKpiTXyXY_I2weDxXWsIIges5qdtOqoby0KcLysw58Bo4UoBbivy0PO80FFdEAZTvyiwg07TrH4UaTFCw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-10",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "VFfceBV2ITHBy0nzsytp0NhqnbAzwJUALpTasooxgkYxkvRP6rkDBQQ-NqezwRcSjiZSTsMIvNdA4bqDYV4jBg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "not-performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "the SAME signed bytes again: a replay, whatever was given back",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-10",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtc2luZ2xlLTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJzaW5nbGUiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6uOl0eKpiTXyXY_I2weDxXWsIIges5qdtOqoby0KcLysw58Bo4UoBbivy0PO80FFdEAZTvyiwg07TrH4UaTFCw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-10",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "VFfceBV2ITHBy0nzsytp0NhqnbAzwJUALpTasooxgkYxkvRP6rkDBQQ-NqezwRcSjiZSTsMIvNdA4bqDYV4jBg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "replay",
+            "released": false
+          }
+        },
+        {
+          "about": "a freshly signed request: accepted",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-11",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtc2luZ2xlLTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJzaW5nbGUiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6uOl0eKpiTXyXY_I2weDxXWsIIges5qdtOqoby0KcLysw58Bo4UoBbivy0PO80FFdEAZTvyiwg07TrH4UaTFCw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-11",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "O-l2ghKcR1Y2mVWeShl5ozRDpmnuHYlsBkE3KJrCBpVp1Xu8bM4LJ1P66qyxQxd25_mtmA_d2R6sbWxOAuwXBg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "and the mandate is used once",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-12",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtc2luZ2xlLTEiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJzaW5nbGUiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.6uOl0eKpiTXyXY_I2weDxXWsIIges5qdtOqoby0KcLysw58Bo4UoBbivy0PO80FFdEAZTvyiwg07TrH4UaTFCw",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-12",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "RM7om6ikb8Fdkf1l3ccosgiExVM4_U-2Q4dzFsmgoQZoWSzO6KqWCcSgBJhpeaU72zRbrCGRr8f6e0Ov9xC-BQ"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "release-at-most-once",
+      "about": "Asking twice for the same release gives back once",
+      "steps": [
+        {
+          "about": "EUR 180; not carried out",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-13",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTUiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.DKTUopRz-NfJvZAi-kord3eY-6kFfqLJm58dhzf-a_F0CS6ughShLHDQue7UEi1ko1EdTdaInjuJtC7B9MUjAg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-13",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "b837aTX6b1V60RjaZGzVV5Aq_YLVJziGLZg3hZMHPj_G2NIStBBAB0zkj5v8QcnH6ZhcjFqzaxGvs80VWLSWBA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "not-performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "the release of step 0, asked a second time: nothing more comes back",
+          "releaseAgain": 0,
+          "expect": {
+            "released": false
+          }
+        },
+        {
+          "about": "EUR 180 fits once",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-14",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTUiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.DKTUopRz-NfJvZAi-kord3eY-6kFfqLJm58dhzf-a_F0CS6ughShLHDQue7UEi1ko1EdTdaInjuJtC7B9MUjAg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-14",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "UYuEfhY7U7l-mHqHv_4vM8DPfnPR7E1-zMSb8Y9WCA_D1cmZJHf6JEs2ibraSSOZovgyFyhNIVLeUE2imhB_DA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "and not twice: two requests for one release did not make room for two",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-15",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtYnVkZ2V0LTUiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJidWRnZXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.DKTUopRz-NfJvZAi-kord3eY-6kFfqLJm58dhzf-a_F0CS6ughShLHDQue7UEi1ko1EdTdaInjuJtC7B9MUjAg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-15",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "p-mw55_PFl77ZhbOrU-_07ZK4gatMXbUmgBuFKJ-DPhw_1mpCqH5oN0hqdsjzKSOIWR9npBqsqQOk5887P_jBg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "derived-chain",
+      "about": "A release gives back on the whole derivation chain: the parent gets its amount back with the child",
+      "steps": [
+        {
+          "about": "a sub-agent spends EUR 180 on a derived mandate; not carried out",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-16",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY2hpbGQtMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjoyMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6ImJ1ZGdldCIsImRlcHRoIjowLCJwYXJlbnQiOiJleUpoYkdjaU9pSkZaRVJUUVNJc0luUjVjQ0k2SW1GMGJDMXRZVzVrWVhSbEsycDNkQ0lzSW10cFpDSTZJbVJwWkRwclpYazZlalpOYTNNMlFtcDRORlpIY0ZRelluWlRNVkZ0V25GbGFuUTJXR0paUzFOT1IxWnplRGxOYldGa2NXTnJZM1pVSTNvMlRXdHpOa0pxZURSV1IzQlVNMkoyVXpGUmJWcHhaV3AwTmxoaVdVdFRUa2RXYzNnNVRXMWhaSEZqYTJOMlZDSjkuZXlKemRXSWlPaUprYVdRNmEyVjVPbm8yVFd0M1ZuUldkRGhtZEdVMFNERmhPRFphUkVoSGVrTlRXbkZDWjFOVmQySlNRbkkzYlV0QmMwVm5OR3RaYUNJc0ltTnVaaUk2ZXlKcWEzUWlPaUpNT1dGVlRsbHhiSEJSVG1KcFp6ZENUa05RY1VvM05qZDVkRnBWVkZWTllYRnBOek4zYkRVd1kxZzRJbjBzSW1GMVpDSTZJbWgwZEhCek9pOHZhRzkwWld3dVpYaGhiWEJzWlNJc0ltNWlaaUk2TVRjNU5qRXhNakF3TUN3aVpYaHdJam94TnprMk1qQXlNREF3TENKcWRHa2lPaUp5Wld3dGNHRnlaVzUwSWl3aWMyTnZjR1VpT2x0N0ltbHVkR1Z1ZENJNkltSnZiMnNpTENKdFlYaEJiVzkxYm5RaU9qTXdNREF3TENKamRYSnlaVzVqZVNJNklrVlZVaUo5TEhzaWFXNTBaVzUwSWpvaWMzVmliV2wwSW4wc2V5SnBiblJsYm5RaU9pSmpiMjUwWVdOMEluMHNleUpwYm5SbGJuUWlPaUp3WVhraUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOVhTd2lkWE5sSWpvaVluVmtaMlYwSWl3aVpHVndkR2dpT2pFc0ltbHpjeUk2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUluMC5EUUV3Q2ZmbWlDbkN6Vm5mNW8tV1ZmV25qVHBPd0VjOEtFUFVnakQwclM5eng5ZnBBdDBuNmk4TWpSeDdERUNYb3BVUG1aZHJOOTdYT25xbzVMRGpEZyIsImlzcyI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loIn0.kVDhEenafl-n0QxjpBG5uR8LgxooiID8JLussyWtKNnhxXKgDf4ykEYfgixUP6BJ2uX-2y4daKdCJc34HOQPAA",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-16",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "4Md0Di58-Vba9fmr99XwtSdPbInkwEh8xGpduffi82bZqCH9qv9acesYashEEfXyaKBBP62ml6I_pN7HgxfqCA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "not-performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "another derived mandate spends EUR 180: the parent has room again",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-17",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY2hpbGQtMiIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjoyMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6ImJ1ZGdldCIsImRlcHRoIjowLCJwYXJlbnQiOiJleUpoYkdjaU9pSkZaRVJUUVNJc0luUjVjQ0k2SW1GMGJDMXRZVzVrWVhSbEsycDNkQ0lzSW10cFpDSTZJbVJwWkRwclpYazZlalpOYTNNMlFtcDRORlpIY0ZRelluWlRNVkZ0V25GbGFuUTJXR0paUzFOT1IxWnplRGxOYldGa2NXTnJZM1pVSTNvMlRXdHpOa0pxZURSV1IzQlVNMkoyVXpGUmJWcHhaV3AwTmxoaVdVdFRUa2RXYzNnNVRXMWhaSEZqYTJOMlZDSjkuZXlKemRXSWlPaUprYVdRNmEyVjVPbm8yVFd0M1ZuUldkRGhtZEdVMFNERmhPRFphUkVoSGVrTlRXbkZDWjFOVmQySlNRbkkzYlV0QmMwVm5OR3RaYUNJc0ltTnVaaUk2ZXlKcWEzUWlPaUpNT1dGVlRsbHhiSEJSVG1KcFp6ZENUa05RY1VvM05qZDVkRnBWVkZWTllYRnBOek4zYkRVd1kxZzRJbjBzSW1GMVpDSTZJbWgwZEhCek9pOHZhRzkwWld3dVpYaGhiWEJzWlNJc0ltNWlaaUk2TVRjNU5qRXhNakF3TUN3aVpYaHdJam94TnprMk1qQXlNREF3TENKcWRHa2lPaUp5Wld3dGNHRnlaVzUwSWl3aWMyTnZjR1VpT2x0N0ltbHVkR1Z1ZENJNkltSnZiMnNpTENKdFlYaEJiVzkxYm5RaU9qTXdNREF3TENKamRYSnlaVzVqZVNJNklrVlZVaUo5TEhzaWFXNTBaVzUwSWpvaWMzVmliV2wwSW4wc2V5SnBiblJsYm5RaU9pSmpiMjUwWVdOMEluMHNleUpwYm5SbGJuUWlPaUp3WVhraUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOVhTd2lkWE5sSWpvaVluVmtaMlYwSWl3aVpHVndkR2dpT2pFc0ltbHpjeUk2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUluMC5EUUV3Q2ZmbWlDbkN6Vm5mNW8tV1ZmV25qVHBPd0VjOEtFUFVnakQwclM5eng5ZnBBdDBuNmk4TWpSeDdERUNYb3BVUG1aZHJOOTdYT25xbzVMRGpEZyIsImlzcyI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loIn0.Zj7wCmbKWZhmFYO2AA18-eJJmOVKor6GfRNRtlqMcVqS_7wuIwYY_dizJ1xe0NwLLTrJVjqT4D6ecnVGaBe6Cg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-17",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "4hzzknXMrXYJtoBAnOSplr2WdXnmSvBWd4k1D54UFsqGZEWXjs5HaZ-qiLnPb_B4QWCIUgKbCFsh7RsQHU5IDw"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "accept",
+            "level": 2,
+            "reason": null,
+            "released": false
+          }
+        },
+        {
+          "about": "a third does not fit the parent",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-18",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY2hpbGQtMyIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjoyMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6ImJ1ZGdldCIsImRlcHRoIjowLCJwYXJlbnQiOiJleUpoYkdjaU9pSkZaRVJUUVNJc0luUjVjQ0k2SW1GMGJDMXRZVzVrWVhSbEsycDNkQ0lzSW10cFpDSTZJbVJwWkRwclpYazZlalpOYTNNMlFtcDRORlpIY0ZRelluWlRNVkZ0V25GbGFuUTJXR0paUzFOT1IxWnplRGxOYldGa2NXTnJZM1pVSTNvMlRXdHpOa0pxZURSV1IzQlVNMkoyVXpGUmJWcHhaV3AwTmxoaVdVdFRUa2RXYzNnNVRXMWhaSEZqYTJOMlZDSjkuZXlKemRXSWlPaUprYVdRNmEyVjVPbm8yVFd0M1ZuUldkRGhtZEdVMFNERmhPRFphUkVoSGVrTlRXbkZDWjFOVmQySlNRbkkzYlV0QmMwVm5OR3RaYUNJc0ltTnVaaUk2ZXlKcWEzUWlPaUpNT1dGVlRsbHhiSEJSVG1KcFp6ZENUa05RY1VvM05qZDVkRnBWVkZWTllYRnBOek4zYkRVd1kxZzRJbjBzSW1GMVpDSTZJbWgwZEhCek9pOHZhRzkwWld3dVpYaGhiWEJzWlNJc0ltNWlaaUk2TVRjNU5qRXhNakF3TUN3aVpYaHdJam94TnprMk1qQXlNREF3TENKcWRHa2lPaUp5Wld3dGNHRnlaVzUwSWl3aWMyTnZjR1VpT2x0N0ltbHVkR1Z1ZENJNkltSnZiMnNpTENKdFlYaEJiVzkxYm5RaU9qTXdNREF3TENKamRYSnlaVzVqZVNJNklrVlZVaUo5TEhzaWFXNTBaVzUwSWpvaWMzVmliV2wwSW4wc2V5SnBiblJsYm5RaU9pSmpiMjUwWVdOMEluMHNleUpwYm5SbGJuUWlPaUp3WVhraUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOVhTd2lkWE5sSWpvaVluVmtaMlYwSWl3aVpHVndkR2dpT2pFc0ltbHpjeUk2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUluMC5EUUV3Q2ZmbWlDbkN6Vm5mNW8tV1ZmV25qVHBPd0VjOEtFUFVnakQwclM5eng5ZnBBdDBuNmk4TWpSeDdERUNYb3BVUG1aZHJOOTdYT25xbzVMRGpEZyIsImlzcyI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loIn0.f8mbUTXHY9iFCibk3OBXSVLB-M0pKMl4o1vpRN6HBKMJcZQFP-TttHm0Slu24rLOb4Ao92PTUjh6rL4SBRyKBg",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-18",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "DYHS1N9pzwfVWn6uMqFuduXXH3tZnJcIsFUp5ILv3Z7rwUpR2buc9_JkfTLGO05hqn56Xjd1YAzMc7VYJdlXAw"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        },
+        {
+          "about": "the first child spends its own EUR 180 only if the parent had room: it has not",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-19",
+            "method": "tools/call",
+            "params": {
+              "name": "book_hotel_room",
+              "arguments": {
+                "city": "Lyon",
+                "nights": 1,
+                "amount": 18000,
+                "currency": "EUR"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY2hpbGQtMSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjoyMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6ImJ1ZGdldCIsImRlcHRoIjowLCJwYXJlbnQiOiJleUpoYkdjaU9pSkZaRVJUUVNJc0luUjVjQ0k2SW1GMGJDMXRZVzVrWVhSbEsycDNkQ0lzSW10cFpDSTZJbVJwWkRwclpYazZlalpOYTNNMlFtcDRORlpIY0ZRelluWlRNVkZ0V25GbGFuUTJXR0paUzFOT1IxWnplRGxOYldGa2NXTnJZM1pVSTNvMlRXdHpOa0pxZURSV1IzQlVNMkoyVXpGUmJWcHhaV3AwTmxoaVdVdFRUa2RXYzNnNVRXMWhaSEZqYTJOMlZDSjkuZXlKemRXSWlPaUprYVdRNmEyVjVPbm8yVFd0M1ZuUldkRGhtZEdVMFNERmhPRFphUkVoSGVrTlRXbkZDWjFOVmQySlNRbkkzYlV0QmMwVm5OR3RaYUNJc0ltTnVaaUk2ZXlKcWEzUWlPaUpNT1dGVlRsbHhiSEJSVG1KcFp6ZENUa05RY1VvM05qZDVkRnBWVkZWTllYRnBOek4zYkRVd1kxZzRJbjBzSW1GMVpDSTZJbWgwZEhCek9pOHZhRzkwWld3dVpYaGhiWEJzWlNJc0ltNWlaaUk2TVRjNU5qRXhNakF3TUN3aVpYaHdJam94TnprMk1qQXlNREF3TENKcWRHa2lPaUp5Wld3dGNHRnlaVzUwSWl3aWMyTnZjR1VpT2x0N0ltbHVkR1Z1ZENJNkltSnZiMnNpTENKdFlYaEJiVzkxYm5RaU9qTXdNREF3TENKamRYSnlaVzVqZVNJNklrVlZVaUo5TEhzaWFXNTBaVzUwSWpvaWMzVmliV2wwSW4wc2V5SnBiblJsYm5RaU9pSmpiMjUwWVdOMEluMHNleUpwYm5SbGJuUWlPaUp3WVhraUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOVhTd2lkWE5sSWpvaVluVmtaMlYwSWl3aVpHVndkR2dpT2pFc0ltbHpjeUk2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUluMC5EUUV3Q2ZmbWlDbkN6Vm5mNW8tV1ZmV25qVHBPd0VjOEtFUFVnakQwclM5eng5ZnBBdDBuNmk4TWpSeDdERUNYb3BVUG1aZHJOOTdYT25xbzVMRGpEZyIsImlzcyI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loIn0.kVDhEenafl-n0QxjpBG5uR8LgxooiID8JLussyWtKNnhxXKgDf4ykEYfgixUP6BJ2uX-2y4daKdCJc34HOQPAA",
+                  "intent": "book",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-19",
+                  "argumentsDigest": "Ik4Kl8CxsIWWHqNp4VzHmfxeol0XGWUE8NeAH72firk",
+                  "signature": "u5IFoyaEkqvbrP_TZVrrTOFglDELeoxRjIzj2pT-91w-P9n_RRNYbsMVCj56zfI-yBeehh87sUBrIUhZ4HY_Bw"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "book",
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "outcome": "performed",
+          "expect": {
+            "decision": "refuse",
+            "level": 0,
+            "reason": "mandate-exhausted",
+            "released": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "confirmation-unavailable",
+      "about": "A request stopped for a confirmation nobody can give does not use up a single-use mandate",
+      "steps": [
+        {
+          "about": "the policy asks for a person's confirmation; the relying party has no way to obtain one",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-20",
+            "method": "tools/call",
+            "params": {
+              "name": "send_message",
+              "arguments": {
+                "to": "reception"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY29uZmlybSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InNpbmdsZSIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.TccgKXEmPOX6omgmih8vmQmhAqeQm_TaTQfa1RrnjQm3rraalMvT8uu51tsx8p9k798C4YabwVBxsf8fOhN5BA",
+                  "intent": "contact",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-20",
+                  "argumentsDigest": "cLYGD_LT5CUrYOYeTe5-hnypuO61kpU4WSquMKiGZO4",
+                  "signature": "N108v_n7Sct9d_8t8VFYuUIEy5bgUn91fnveRHisYcv_GjB2KnU9i4UihHzkF4CmOybdphG-pSIcUb8EeG0HAg"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "contact"
+          },
+          "outcome": "confirmation-unavailable",
+          "expect": {
+            "decision": "confirm",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        },
+        {
+          "about": "the same mandate, freshly signed: still not used up",
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "rel-21",
+            "method": "tools/call",
+            "params": {
+              "name": "send_message",
+              "arguments": {
+                "to": "reception"
+              },
+              "_meta": {
+                "agentTrust": {
+                  "atlVersion": "0.3",
+                  "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+                  "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+                  "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+                  "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZWwtY29uZmlybSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InNpbmdsZSIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.TccgKXEmPOX6omgmih8vmQmhAqeQm_TaTQfa1RrnjQm3rraalMvT8uu51tsx8p9k798C4YabwVBxsf8fOhN5BA",
+                  "intent": "contact",
+                  "trustLevel": 2,
+                  "created": 1796115600,
+                  "expires": 1796115660,
+                  "nonce": "rel-21",
+                  "argumentsDigest": "cLYGD_LT5CUrYOYeTe5-hnypuO61kpU4WSquMKiGZO4",
+                  "signature": "FogpLOV-kefK8Mxtp91pMiUUSqii-29ddn9eNh1Z-7XhlrD-ClnRK0W5LqjVeZfMWLdFFm4y1selRAQR3v60BA"
+                }
+              }
+            }
+          },
+          "action": {
+            "intent": "contact"
+          },
+          "outcome": "confirmation-unavailable",
+          "expect": {
+            "decision": "confirm",
+            "level": 2,
+            "reason": null,
+            "released": true
+          }
+        }
+      ]
+    }
+  ]
+}

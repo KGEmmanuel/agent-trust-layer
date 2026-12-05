@@ -17,7 +17,7 @@ import { parseDictionary } from '../core/sf.js';
 import { contentDigest } from '../core/httpsig.js';
 import { canonicalize } from '../core/jcs.js';
 import { argumentsDigest, mcpSigningInput } from '../core/mcp.js';
-import { createVerifier } from '../verifier/index.js';
+import { createVerifier, OUTCOMES } from '../verifier/index.js';
 
 /** Raw checks of one HTTP vector, independent of any decision: does the signature verify, does the digest match. */
 function rawChecks(request, origin, wbaKeys) {
@@ -218,6 +218,88 @@ export function buildMcpVectors() {
   return { note: 'ATL-0001/D0.4 MCP tool-call vectors (Annex G). All keys are public test keys.', now: NOW, server: SERVER, relyingParty, vectors };
 }
 
+/**
+ * Release vectors (proposed for Draft 0.5, spec/proposals/0.5-release.md). The other vector files hold one request and its
+ * verdict. These hold SEQUENCES: several requests to one relying party, in order, each with the outcome the relying party
+ * then observes for the action, because what a release does is only visible in the request that comes after.
+ *
+ * To run a sequence: build ONE verifier with the relying party below and keep it for the whole sequence. For each step,
+ * in order: verify `message` (the relying party classifies it as `action`); the decision, level and reason must be
+ * `expect`. If the decision is not a refusal, the relying party observes `outcome` and gives the spend back if and only
+ * if `outcomes[outcome]` is true; whether a spend was in fact given back must equal `expect.released`. A step with
+ * `releaseAgain` sends no request: it asks again for the release of the step at that index, and must get `expect.released`.
+ */
+export function buildReleaseVectors() {
+  const s = scenario();
+  const SERVER = ORIGIN;
+  const book = { intent: 'book', amount: 18000, currency: 'EUR' }; // EUR 180: one fits a EUR 300 budget, two do not
+  const args = { city: 'Lyon', nights: 1, amount: 18000, currency: 'EUR' };
+  let n = 0;
+  const call = (mandate, agent = s.agent) => agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'rel-' + (++n) }, { level: 2, intent: 'book', mandate, principal: s.proof(), now: NOW, nonce: 'rel-' + n });
+  const contact = (mandate) => s.agent.signToolCall({ server: SERVER, name: 'send_message', arguments: { to: 'reception' }, id: 'rel-' + (++n) }, { level: 2, intent: 'contact', mandate, principal: s.proof(), now: NOW, nonce: 'rel-' + n });
+  const step = (about, message, outcome, expect, action = book) => ({ about, message, action, outcome, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null, released: expect.released ?? false } });
+  const accept = { decision: 'accept' }, back = { decision: 'accept', released: true }, exhausted = { decision: 'refuse', reason: 'mandate-exhausted' };
+  const sequences = [];
+  const seq = (name, about, steps) => sequences.push({ name, about, steps });
+
+  let m = s.mandate({ use: 'budget', jti: 'rel-budget-1' });
+  seq('budget-not-performed', 'An action the server says it did not carry out is given back: the budget then covers one action, and only one', [
+    step('EUR 180; the server states it did not carry it out', call(m), 'not-performed', back),
+    step('EUR 180 again, freshly signed: it fits, because the first was given back', call(m), 'performed', accept),
+    step('a third EUR 180 does not fit: the one that ran still counts', call(m), 'performed', exhausted),
+  ]);
+  m = s.mandate({ use: 'budget', jti: 'rel-budget-2' });
+  seq('budget-timeout', 'A request that was delivered and never answered may have run: it stays spent', [
+    step('EUR 180; delivered, no answer', call(m), 'timeout', accept),
+    step('EUR 180 again does not fit', call(m), 'performed', exhausted),
+  ]);
+  m = s.mandate({ use: 'budget', jti: 'rel-budget-3' });
+  seq('budget-unknown-error', 'An error with no statement (a bare 500, a tool error) may follow a partial effect: it stays spent', [
+    step('EUR 180; the server answers an error and says nothing about the action', call(m), 'unknown-error', accept),
+    step('EUR 180 again does not fit', call(m), 'performed', exhausted),
+  ]);
+  m = s.mandate({ use: 'budget', jti: 'rel-budget-4' });
+  seq('budget-not-sent', 'A request the relying party could not deliver to what performs it is given back', [
+    step('EUR 180; never delivered', call(m), 'not-sent', back),
+    step('EUR 180 again fits', call(m), 'performed', accept),
+  ]);
+  m = s.mandate({ use: 'single', jti: 'rel-single-1' });
+  const failed = call(m);
+  seq('single-replay-after-release', 'A released request is still a replay: only a freshly signed request can use what was given back', [
+    step('a single-use mandate; the server states it did not carry the action out', failed, 'not-performed', back),
+    step('the SAME signed bytes again: a replay, whatever was given back', failed, 'performed', { decision: 'refuse', reason: 'replay' }),
+    step('a freshly signed request: accepted', call(m), 'performed', accept),
+    step('and the mandate is used once', call(m), 'performed', exhausted),
+  ]);
+  m = s.mandate({ use: 'budget', jti: 'rel-budget-5' });
+  seq('release-at-most-once', 'Asking twice for the same release gives back once', [
+    step('EUR 180; not carried out', call(m), 'not-performed', back),
+    { about: 'the release of step 0, asked a second time: nothing more comes back', releaseAgain: 0, expect: { released: false } },
+    step('EUR 180 fits once', call(m), 'performed', accept),
+    step('and not twice: two requests for one release did not make room for two', call(m), 'performed', exhausted),
+  ]);
+  const parent = s.mandate({ depth: 1, use: 'budget', jti: 'rel-parent' }); // EUR 300 in all
+  const child = (k) => s.derived(parent, { use: 'budget', jti: 'rel-child-' + k }); // each child is allowed EUR 200
+  seq('derived-chain', 'A release gives back on the whole derivation chain: the parent gets its amount back with the child', [
+    step('a sub-agent spends EUR 180 on a derived mandate; not carried out', call(child(1), s.subAgent), 'not-performed', back),
+    step('another derived mandate spends EUR 180: the parent has room again', call(child(2), s.subAgent), 'performed', accept),
+    step('a third does not fit the parent', call(child(3), s.subAgent), 'performed', exhausted),
+    step('the first child spends its own EUR 180 only if the parent had room: it has not', call(child(1), s.subAgent), 'performed', exhausted),
+  ]);
+  m = s.mandate({ use: 'single', jti: 'rel-confirm' });
+  const confirm = { decision: 'confirm', released: true };
+  seq('confirmation-unavailable', 'A request stopped for a confirmation nobody can give does not use up a single-use mandate', [
+    step('the policy asks for a person\'s confirmation; the relying party has no way to obtain one', contact(m), 'confirmation-unavailable', confirm, { intent: 'contact' }),
+    step('the same mandate, freshly signed: still not used up', contact(m), 'confirmation-unavailable', confirm, { intent: 'contact' }),
+  ]);
+
+  const { webBotAuthKeys, ...relyingParty } = buildVectors().relyingParty;
+  return {
+    note: 'Release vectors, PROPOSED for ATL-0001 Draft 0.5 (spec/proposals/0.5-release.md): not part of Draft 0.4. Sequences of MCP tool calls to one relying party, with the outcome it observes for each accepted action. All keys are public test keys.',
+    now: NOW, server: SERVER, relyingParty, outcomes: { ...OUTCOMES }, sequences,
+  };
+}
+
 /** JSON Canonicalization Scheme (RFC 8785) cases, as JSON text in and canonical text out. */
 export function buildJcsVectors() {
   const inputs = [
@@ -236,6 +318,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = await annotate(buildVectors());
   writeFileSync(dir('mcp-vectors.json'), JSON.stringify(buildMcpVectors(), null, 2) + '\n');
   writeFileSync(dir('jcs-vectors.json'), JSON.stringify(buildJcsVectors(), null, 2) + '\n');
+  writeFileSync(dir('release-vectors.json'), JSON.stringify(buildReleaseVectors(), null, 2) + '\n');
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   const sizes = data.vectors.map((v) => (v.request.headers['agent-trust'] ?? '').length).filter(Boolean);
   console.log(`${data.vectors.length} vectors written to ${out}; Agent-Trust field: ${Math.min(...sizes)} to ${Math.max(...sizes.filter((n) => n < 8000))} octets`);

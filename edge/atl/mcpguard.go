@@ -38,6 +38,12 @@ type GuardConfig struct {
 	// OnReceipt receives every receipt the guard signs for a call it forwards, for example to append its fingerprint to
 	// a public ledger. It must not block: the call waits for it.
 	OnReceipt func(receipt string)
+	// ProtocolErrorsRelease makes the guard treat the four JSON-RPC errors that mean "this request was not carried out"
+	// (-32700, -32600, -32601, -32602) as the server's statement that the action did not take place, and give the spend
+	// back. It lets a server that was never changed for ATL release a mandate when it rejects a call before running it.
+	// Off by default: it is right only for a server that uses those codes as JSON-RPC and MCP define them, and never
+	// after it has acted. A tool error (a result with isError) and every other error stay spent either way.
+	ProtocolErrorsRelease bool
 }
 
 type guard struct {
@@ -167,17 +173,19 @@ const (
 
 // release gives back what the call spent and says so, in the response header and in the relying party's log. A store
 // that cannot answer leaves the mandate spent: that is logged, and the call is answered as it would have been.
-func (g *guard) release(w http.ResponseWriter, d Decision, why string) {
+// It reports whether the spend was given back. w is nil when the response headers have already left (an event stream).
+func (g *guard) release(w http.ResponseWriter, d Decision, why string) bool {
 	if !d.Spent() {
-		return
+		return false
 	}
 	ok, err := g.v.Release(d)
-	if ok {
+	if ok && w != nil {
 		w.Header().Set(Released, "?1")
 	}
 	if g.gc.Logger != nil {
 		g.gc.Logger.Printf("tools/call release=%t cause=%s intent=%s agent=%s error=%v", ok, why, d.Intent, d.Agent, err)
 	}
+	return ok
 }
 
 // forward sends body to the server and relays its answer. For an accepted tool call (d is not nil) it also settles what
@@ -234,32 +242,157 @@ func (g *guard) forward(w http.ResponseWriter, r *http.Request, body []byte, id 
 		}
 		w.Header()[k] = vs
 	}
-	if resp.Header.Get(ActionOutcome) == NotPerformed {
-		g.release(w, *d, NotPerformed)
-		receipt = "" // nothing took place: no receipt for it, on the answer or in the ledger
+	headerSays := resp.Header.Get(ActionOutcome) == NotPerformed
+	if !headerSays && strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+		// An event stream: its headers leave before the answer exists, so the outcome is settled when the event that
+		// answers the call arrives, and it is written in that event (never in a header).
+		w.WriteHeader(resp.StatusCode)
+		g.streamSettled(w, resp.Body, id, *d, issue)
+		return
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	out := raw
+	if headerSays || g.answerSaysNotPerformed(raw, id) {
+		// Nothing took place: no receipt for it, on the answer or in the ledger.
+		if g.release(w, *d, NotPerformed) {
+			out = markAnswer(raw, id, MetaReleased, true)
+		}
 	} else {
 		issue()
+		out = unmarkAnswer(raw, id, MetaReleased) // that word is the guard's to say, never the server's
+		if receipt != "" {
+			w.Header().Set("Agent-Trust-Receipt", `"`+receipt+`"`)
+			out = withReceipt(out, id, receipt)
+		}
 	}
-	if receipt != "" {
-		w.Header().Set("Agent-Trust-Receipt", `"`+receipt+`"`)
+	w.Header().Set("Content-Length", strconv.Itoa(len(out)))
+	w.WriteHeader(resp.StatusCode)
+	_, _ = w.Write(out)
+}
+
+// The same two statements inside a JSON-RPC answer, for servers and transports that have no HTTP headers to set (an MCP
+// tool that only builds its result, a stdio transport). MetaAction is the SERVER's: in result._meta of a result, or in
+// error.data of an error, with the value NotPerformed. MetaReleased is the RELYING PARTY's, set to true in the same
+// place when it gave the spend back.
+const (
+	MetaAction   = "agentTrustAction"
+	MetaReleased = "agentTrustReleased"
+)
+
+// AnswerNotPerformed reports whether a JSON-RPC answer carries the server's own statement that it did NOT carry the call
+// out. It is what a relying party on any transport reads before calling ToolVerifier.Release. An answer that is merely
+// an error (a JSON-RPC error, or a result with isError) says nothing: the tool may have failed after acting.
+func AnswerNotPerformed(answer map[string]any) bool {
+	if res, _ := answer["result"].(map[string]any); res != nil {
+		meta, _ := res["_meta"].(map[string]any)
+		return meta[MetaAction] == NotPerformed
 	}
-	ct := resp.Header.Get("Content-Type")
-	switch {
-	case receipt == "":
-		raw, _ := io.ReadAll(resp.Body)
-		w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
-		w.WriteHeader(resp.StatusCode)
-		_, _ = w.Write(raw)
-	case strings.HasPrefix(ct, "text/event-stream"):
-		w.WriteHeader(resp.StatusCode)
-		streamWithReceipt(w, resp.Body, id, receipt)
-	default:
-		raw, _ := io.ReadAll(resp.Body)
-		out := withReceipt(raw, id, receipt)
-		w.Header().Set("Content-Length", strconv.Itoa(len(out)))
-		w.WriteHeader(resp.StatusCode)
-		_, _ = w.Write(out)
+	if e, _ := answer["error"].(map[string]any); e != nil {
+		data, _ := e["data"].(map[string]any)
+		return data[MetaAction] == NotPerformed
 	}
+	return false
+}
+
+// protocolRefusal reports whether a JSON-RPC answer is one of the four errors JSON-RPC 2.0 defines for a request that was
+// not carried out at all: parse error, invalid request, method not found, invalid params. MCP uses them the same way
+// (an unknown tool, malformed arguments), and reports a tool that ran and failed in a result instead.
+func protocolRefusal(answer map[string]any) bool {
+	e, _ := answer["error"].(map[string]any)
+	if e == nil {
+		return false
+	}
+	code, _ := json.Marshal(e["code"])
+	switch string(code) {
+	case "-32700", "-32600", "-32601", "-32602":
+		return true
+	}
+	return false
+}
+
+// answerOf returns the JSON-RPC answer to the call in raw, or nil when raw is not one.
+func answerOf(raw []byte, id any) map[string]any {
+	v, err := DecodeJSON(raw)
+	if err != nil {
+		return nil
+	}
+	o, _ := v.(map[string]any)
+	if o == nil || !sameID(o["id"], id) || (o["result"] == nil && o["error"] == nil) {
+		return nil
+	}
+	return o
+}
+
+func (g *guard) notPerformed(answer map[string]any) bool {
+	return answer != nil && (AnswerNotPerformed(answer) || (g.gc.ProtocolErrorsRelease && protocolRefusal(answer)))
+}
+
+func (g *guard) answerSaysNotPerformed(raw []byte, id any) bool {
+	return g.notPerformed(answerOf(raw, id))
+}
+
+// unmarkAnswer removes key from where markAnswer would set it; an answer that does not carry it is returned unchanged.
+func unmarkAnswer(raw []byte, id any, key string) []byte {
+	o := answerOf(raw, id)
+	if o == nil {
+		return raw
+	}
+	found := false
+	if res, _ := o["result"].(map[string]any); res != nil {
+		if meta, _ := res["_meta"].(map[string]any); meta != nil {
+			if _, found = meta[key]; found {
+				delete(meta, key)
+			}
+		}
+	} else if e, _ := o["error"].(map[string]any); e != nil {
+		if data, _ := e["data"].(map[string]any); data != nil {
+			if _, found = data[key]; found {
+				delete(data, key)
+			}
+		}
+	}
+	if !found {
+		return raw
+	}
+	out, err := json.Marshal(o)
+	if err != nil {
+		return raw
+	}
+	return out
+}
+
+// markAnswer sets key in result._meta of the answer to the call, or in error.data when the answer is an error whose data
+// is absent or an object. Anything else is returned unchanged.
+func markAnswer(raw []byte, id any, key string, value any) []byte {
+	o := answerOf(raw, id)
+	if o == nil {
+		return raw
+	}
+	if res, _ := o["result"].(map[string]any); res != nil {
+		meta, _ := res["_meta"].(map[string]any)
+		if meta == nil {
+			meta = map[string]any{}
+			res["_meta"] = meta
+		}
+		meta[key] = value
+	} else if e, _ := o["error"].(map[string]any); e != nil {
+		data, isObject := e["data"].(map[string]any)
+		if e["data"] != nil && !isObject {
+			return raw
+		}
+		if data == nil {
+			data = map[string]any{}
+			e["data"] = data
+		}
+		data[key] = value
+	} else {
+		return raw
+	}
+	out, err := json.Marshal(o)
+	if err != nil {
+		return raw
+	}
+	return out
 }
 
 func singleJoin(a, b string) string {
@@ -304,16 +437,33 @@ func sameID(a, b any) bool {
 	return bytes.Equal(ja, jb)
 }
 
-// streamWithReceipt relays a server-sent event stream, adding the receipt to the event that answers the call.
-func streamWithReceipt(w http.ResponseWriter, body io.Reader, id any, receipt string) {
+// streamSettled relays a server-sent event stream and settles the call on the event that answers it: the receipt goes
+// into that event and to OnReceipt, or, when the answer says the action was not performed, the spend is given back and
+// the event says so. A stream that ends without answering leaves the call spent, with its receipt on the record: it was
+// sent, and nothing says it did not run.
+func (g *guard) streamSettled(w http.ResponseWriter, body io.Reader, id any, d Decision, issue func()) {
 	fl, _ := w.(http.Flusher)
 	sc := bufio.NewScanner(body)
 	sc.Buffer(make([]byte, 64*1024), 8<<20)
+	settled := false
 	for sc.Scan() {
 		line := sc.Text()
-		if rest, ok := strings.CutPrefix(line, "data:"); ok {
-			payload := strings.TrimPrefix(rest, " ")
-			if out := withReceipt([]byte(payload), id, receipt); !bytes.Equal(out, []byte(payload)) {
+		if rest, ok := strings.CutPrefix(line, "data:"); ok && !settled {
+			payload := []byte(strings.TrimPrefix(rest, " "))
+			if answer := answerOf(payload, id); answer != nil {
+				settled = true
+				out := payload
+				if g.notPerformed(answer) {
+					if g.release(nil, d, NotPerformed) {
+						out = markAnswer(payload, id, MetaReleased, true)
+					}
+				} else {
+					issue()
+					out = unmarkAnswer(payload, id, MetaReleased)
+					if d.Receipt != "" {
+						out = withReceipt(out, id, d.Receipt)
+					}
+				}
 				line = "data: " + string(out)
 			}
 		}
@@ -321,6 +471,9 @@ func streamWithReceipt(w http.ResponseWriter, body io.Reader, id any, receipt st
 		if line == "" && fl != nil {
 			fl.Flush()
 		}
+	}
+	if !settled {
+		issue()
 	}
 	if fl != nil {
 		fl.Flush()

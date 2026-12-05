@@ -6,7 +6,7 @@ import { identityFromSeed, pairwiseIdentity, resolveDid, base58Encode, base58Dec
 import { signToken, verifyToken, decodeToken, TokenError } from '../core/token.js';
 import { issueAnchorAttestation, issueOperatorAttestation, operatorBundle, issueMandate, TYPES } from '../core/issue.js';
 import { createAgent, receiptFromResponse } from '../agent/index.js';
-import { createVerifier, middleware, POLICY_PATH, memoryMandateStore } from '../verifier/index.js';
+import { createVerifier, middleware, POLICY_PATH, memoryMandateStore, answerNotPerformed, OUTCOMES, releasesOn } from '../verifier/index.js';
 import { scenario, NOW, ORIGIN, DAY } from '../tools/scenario.js';
 
 const book = { intent: 'book', amount: 28000, currency: 'EUR' };
@@ -415,21 +415,88 @@ test('release: what an accepted request spent is given back once, on the whole c
   assert.equal(await verifier.release(null), false);
 });
 
-test('release: the store never goes below zero, and a store without release keeps the spend and says so', async () => {
+test('release: bound to one recorded spend - once, what was recorded, on the whole chain, never below zero, never invented', async () => {
   const store = memoryMandateStore();
-  const e = (amount) => [{ jti: 'z', use: 'budget', intent: 'pay', amount, max: 300, exp: NOW + 60 }];
-  assert.equal(store.consume(e(100), NOW), true);
-  assert.equal(store.release('r1', e(5000), NOW), true, 'an oversized release');
-  assert.equal(store.consume(e(301), NOW), false, 'cannot create room that was never there');
-  assert.equal(store.consume(e(300), NOW), true);
-  assert.equal(store.release('r2', [{ jti: 'unknown', use: 'single', intent: 'pay', amount: 0, max: null, exp: NOW + 60 }], NOW), true, 'no record: left alone');
+  const parent = (amount) => ({ jti: 'p', use: 'budget', intent: 'pay', amount, max: 300, exp: NOW + 60 });
+  const child = (amount) => ({ jti: 'c', use: 'budget', intent: 'pay', amount, max: 200, exp: NOW + 60 });
+  const holds = (jti) => store.peek(jti, 'pay');
 
+  assert.equal(store.consume([parent(180), child(180)], NOW, 'A'), true);
+  assert.deepEqual([holds('p'), holds('c')], [{ used: 1, spent: 180 }, { used: 1, spent: 180 }]);
+  assert.equal(store.consume([parent(180), child(180)], NOW, 'B'), false, 'control: neither has room for a second 180');
+
+  assert.equal(store.release('never-spent', [parent(180), child(180)], NOW), false, 'a release cannot be invented');
+  assert.throws(() => store.release('A', [{ ...parent(180), jti: 'someone-else' }], NOW), /does not name the mandates/);
+  assert.throws(() => store.release('A', [parent(180)], NOW), /does not name the mandates/, 'part of the chain is not the chain');
+  assert.deepEqual([holds('p'), holds('c')], [{ used: 1, spent: 180 }, { used: 1, spent: 180 }], 'a refused release changed nothing');
+
+  assert.equal(store.release('A', [parent(999999), child(999999)], NOW), true, 'the amount the caller writes is ignored');
+  assert.deepEqual([holds('p'), holds('c')], [{ used: 0, spent: 0 }, { used: 0, spent: 0 }]);
+  for (let i = 0; i < 5; i++) assert.equal(store.release('A', [parent(180), child(180)], NOW), false, 'the same release again is a no-op');
+  assert.deepEqual([holds('p'), holds('c')], [{ used: 0, spent: 0 }, { used: 0, spent: 0 }]);
+
+  assert.equal(store.consume([parent(201), child(201)], NOW, 'C'), false, 'the child still stops at 200');
+  assert.equal(store.consume([parent(200), child(200)], NOW, 'D'), true);
+  assert.equal(store.consume([parent(101)], NOW, 'E'), false, '200 + 101 would pass the parent\'s 300');
+  assert.equal(store.consume([parent(100)], NOW, 'F'), true);
+  assert.equal(store.consume([{ jti: 'other', use: 'budget', intent: 'pay', amount: 1, max: 300, exp: NOW + 60 }], NOW, 'D'), false, 'an identifier is recorded once');
+  assert.equal(holds('other'), null);
+
+  assert.deepEqual([store.release('F', [parent(0)], NOW), store.release('D', [parent(0), child(0)], NOW), store.release('F', [parent(0)], NOW), store.release('D', [parent(0), child(0)], NOW)], [true, true, false, false]);
+  assert.deepEqual([holds('p'), holds('c')], [{ used: 0, spent: 0 }, { used: 0, spent: 0 }]);
+
+  // A single-use mandate: used once, given back once, used once. A refused attempt recorded nothing to give back.
+  const one = { jti: 'one', use: 'single', intent: 'pay', amount: 0, max: null, exp: NOW + 60 };
+  assert.deepEqual([store.consume([one], NOW, 's1'), store.consume([one], NOW, 's2'), store.release('s1', [one], NOW), store.release('s1', [one], NOW)], [true, false, true, false]);
+  assert.deepEqual([store.consume([one], NOW, 's3'), store.consume([one], NOW, 's4'), store.release('s2', [one], NOW)], [true, false, false]);
+  assert.deepEqual(holds('one'), { used: 1, spent: 0 });
+
+  // A spend with no identifier is spent and cannot be given back (the two-argument form older stores implement).
+  assert.equal(store.consume([{ jti: 'plain', use: 'single', intent: 'pay', amount: 0, max: null, exp: NOW + 60 }], NOW), true);
+});
+
+test('release: a released request is still a replay, and a store without release keeps the spend and says so', async () => {
   const s = scenario();
+  for (const use of ['single', 'budget']) {
+    const store = memoryMandateStore();
+    const verifier = createVerifier({ ...s.verifierOptions(), mandateStore: store, classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }) });
+    const mandate = s.mandate({ use, jti: 'replay-' + use }); // EUR 300 in all
+    const failed = s.agent.signRequest(post(), l2(s, { mandate }));
+    const first = await verifier.verify(failed);
+    assert.equal(first.decision, 'accept');
+    assert.equal(await verifier.release(first), true);
+    assert.deepEqual(store.peek('replay-' + use, 'book'), { used: 0, spent: 0 });
+    // The exact bytes of the released request, sent again: a replay, and the attempt spends nothing.
+    const again = await verifier.verify(failed);
+    assert.deepEqual([again.decision, again.reason], ['refuse', 'replay']);
+    assert.equal(await verifier.release(again), false);
+    assert.deepEqual(store.peek('replay-' + use, 'book'), { used: 0, spent: 0 });
+    // A freshly signed request uses what was given back.
+    assert.equal((await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate })))).decision, 'accept');
+    assert.equal(await verifier.release(first), false, 'the first decision cannot be released a second time');
+    assert.equal(store.peek('replay-' + use, 'book').used, 1);
+  }
+
   const consumeOnly = { consume: () => true };
   const verifier = createVerifier({ ...s.verifierOptions(), mandateStore: consumeOnly, classify: () => book });
   const r = await verifier.verify(s.agent.signRequest(post(), l2(s)));
   assert.equal(r.decision, 'accept');
   await assert.rejects(() => verifier.release(r), /does not implement release/);
+});
+
+test('release: what a server says inside a JSON-RPC answer, and the outcomes that give a spend back', () => {
+  for (const [answer, want] of [
+    [{ id: 1, result: { _meta: { agentTrustAction: 'not-performed' } } }, true],
+    [{ id: 1, error: { code: -32000, data: { agentTrustAction: 'not-performed' } } }, true],
+    [{ id: 1, result: { isError: true } }, false],
+    [{ id: 1, error: { code: -32602 } }, false],
+    [{ id: 1, result: { _meta: { agentTrustAction: 'performed' } } }, false],
+    [{ id: 1, error: { code: -32000, data: 'not-performed' } }, false],
+    [null, false],
+  ]) assert.equal(answerNotPerformed(answer), want, JSON.stringify(answer));
+  assert.deepEqual(Object.entries(OUTCOMES).filter(([, back]) => back).map(([k]) => k).sort(), ['confirmation-unavailable', 'not-performed', 'not-sent']);
+  assert.deepEqual([releasesOn('timeout'), releasesOn('unknown-error'), releasesOn('performed')], [false, false, false]);
+  assert.throws(() => releasesOn('probably-fine'), /unknown outcome/);
 });
 
 test('middleware: a confirmation nobody can give does not use up a single-use mandate', async () => {

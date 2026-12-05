@@ -73,11 +73,17 @@ type mandateState struct {
 	exp   int64
 }
 
+// recordedSpend is what one accepted call cost, kept until its mandates expire so that it can be given back.
+type recordedSpend struct {
+	entries []Consumption
+	exp     int64
+}
+
 // MemoryMandateStore keeps consumption in memory, for one process.
 type MemoryMandateStore struct {
-	mu       sync.Mutex
-	state    map[string]*mandateState
-	released map[string]int64 // spends already given back (release.go), until the mandates expire
+	mu     sync.Mutex
+	state  map[string]*mandateState
+	spends map[string]recordedSpend // by the identifier of the spend (release.go)
 }
 
 func NewMemoryMandateStore() *MemoryMandateStore {
@@ -87,6 +93,10 @@ func NewMemoryMandateStore() *MemoryMandateStore {
 func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.consumeLocked(entries, now), nil
+}
+
+func (s *MemoryMandateStore) consumeLocked(entries []Consumption, now int64) bool {
 	for k, st := range s.state {
 		if st.exp < now {
 			delete(s.state, k)
@@ -100,10 +110,10 @@ func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) (bool, er
 		}
 		rows[i] = st
 		if e.Use == "single" && st.used > 0 {
-			return false, nil
+			return false
 		}
 		if e.Use == "budget" && e.Max != nil && st.spent[e.Intent]+e.Amount > *e.Max {
-			return false, nil
+			return false
 		}
 	}
 	for i, e := range entries {
@@ -114,7 +124,7 @@ func (s *MemoryMandateStore) Consume(entries []Consumption, now int64) (bool, er
 		}
 		s.state[e.JTI] = st
 	}
-	return true, nil
+	return true
 }
 
 // ToolConfig of a relying party that verifies MCP tool calls in full.
@@ -760,9 +770,8 @@ func (t *ToolVerifier) decide(ctx *toolCtx, action Action, err error, now int64)
 	default:
 		d.Decision = "accept"
 	}
-	// Any decision other than a refusal got past the spend above: remember what it cost.
-	if ctx.consumption != nil && d.Decision != "refuse" {
-		d.spent = newSpending(ctx.consumption)
+	if d.Decision == "refuse" {
+		d.spent = nil // nothing was spent, or the spend itself was refused
 	}
 	if t.receiptKey != nil && ctx.claimed >= 2 && ctx.requestDigest != "" && (d.Decision != "refuse" || t.tc.ReceiptOnRefuse) {
 		d.Receipt = t.signReceipt(ctx, d, now)
@@ -812,7 +821,23 @@ func MCPRefusal(id any, d Decision) map[string]any {
 // spend consumes the mandate chain. False, with the reason set on d, when the chain does not cover the action or the
 // store cannot answer: a shared store that is down refuses the call rather than let a mandate be spent twice.
 func (t *ToolVerifier) spend(entries []Consumption, now int64, d *Decision) bool {
-	ok, err := t.tc.Mandates.Consume(entries, now)
+	var ok bool
+	var err error
+	// A store that can give a spend back records this one under an identifier drawn for it (release.go).
+	if r, can := t.tc.Mandates.(MandateReleaser); can {
+		if id := newSpendID(); id != "" {
+			if ok, err = r.ConsumeFor(id, entries, now); ok && err == nil {
+				d.spent = &spending{id: id, entries: entries}
+			}
+		} else {
+			ok, err = t.tc.Mandates.Consume(entries, now)
+		}
+	} else {
+		ok, err = t.tc.Mandates.Consume(entries, now)
+	}
+	if ok && err == nil && d.spent == nil {
+		d.spent = &spending{entries: entries} // spent, with no record: it cannot be given back
+	}
 	if err != nil {
 		d.Level, d.Reason, d.Detail = 0, "store-unavailable", err.Error()
 		return false
