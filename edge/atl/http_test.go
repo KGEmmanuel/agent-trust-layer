@@ -394,7 +394,7 @@ func TestHTTPHandler(t *testing.T) {
 	seed := sha256.Sum256([]byte("receipts"))
 	v := k.httpVerifier(t, func(tc *ToolConfig) { tc.ReceiptSeed = seed[:] })
 	var reached []string
-	failNext := false
+	failNext, lateRelease := false, false
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a := AcceptedFrom(r)
 		got, _ := io.ReadAll(r.Body)
@@ -403,6 +403,14 @@ func TestHTTPHandler(t *testing.T) {
 			return
 		}
 		reached = append(reached, a.Decision.Decision+"/"+a.Decision.Agent)
+		if lateRelease {
+			// Too late: the response has started, the action is the application's, and the spend is final.
+			w.WriteHeader(http.StatusCreated)
+			if released, _ := a.Release(); released {
+				t.Error("a spend was given back after the response started")
+			}
+			return
+		}
 		if failNext {
 			// The application knows it did not carry the action out: it gives the spend back and says so.
 			if released, err := a.Release(); !released || err != nil {
@@ -413,7 +421,8 @@ func TestHTTPHandler(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusCreated)
 	})
-	srv := httptest.NewServer(v.Handler(app, HandlerConfig{MaxBody: 4096}))
+	var ledger []string
+	srv := httptest.NewServer(v.Handler(app, HandlerConfig{MaxBody: 4096, OnReceipt: func(r string) { ledger = append(ledger, r) }}))
 	defer srv.Close()
 	do := func(r Request) *http.Response {
 		t.Helper()
@@ -450,6 +459,9 @@ func TestHTTPHandler(t *testing.T) {
 		t.Fatalf("receipt: %v %q %v", err, typ, claims)
 	}
 	rd := sha256.Sum256([]byte(first.Headers["agent-trust"] + "\n" + first.Headers["signature-input"] + "\n" + first.Headers["signature"]))
+	if len(ledger) != 1 || ledger[0] != receipt {
+		t.Fatalf("ledger: %d receipts", len(ledger))
+	}
 	if claims["request"] != base64.StdEncoding.EncodeToString(rd[:]) {
 		t.Fatalf("the receipt names another request: %v", claims["request"])
 	}
@@ -471,8 +483,11 @@ func TestHTTPHandler(t *testing.T) {
 
 	// The application did not carry the action out and gave the spend back: the budget covers the next one.
 	failNext = true
-	if res = do(transfer("h5", func(o *httpOpts) { o.mandate = other })); res.StatusCode != http.StatusConflict {
-		t.Fatalf("application refusal: %d", res.StatusCode)
+	if res = do(transfer("h5", func(o *httpOpts) { o.mandate = other })); res.StatusCode != http.StatusConflict || res.Header.Get("Agent-Trust-Receipt") != "" || res.Header.Get(Released) != "?1" {
+		t.Fatalf("application refusal: %d receipt=%q released=%q", res.StatusCode, res.Header.Get("Agent-Trust-Receipt"), res.Header.Get(Released))
+	}
+	if len(ledger) != 1 {
+		t.Fatalf("a released request reached the ledger: %d", len(ledger))
 	}
 	failNext = false
 	if res = do(transfer("h6", func(o *httpOpts) { o.mandate = other })); res.StatusCode != http.StatusCreated {
@@ -480,6 +495,17 @@ func TestHTTPHandler(t *testing.T) {
 	}
 	if res = do(transfer("h7", func(o *httpOpts) { o.mandate = other })); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("the budget is spent once the action took place: %d", res.StatusCode)
+	}
+
+	// A release attempted once the response has started gives nothing back: the budget covers 300, then not 300 more.
+	late := k.mandate("h-late", "budget", usd(50000))
+	lateRelease = true
+	if res = do(transfer("h11", func(o *httpOpts) { o.mandate = late })); res.StatusCode != http.StatusCreated || res.Header.Get("Agent-Trust-Receipt") == "" {
+		t.Fatalf("late release: %d %v", res.StatusCode, res.Header)
+	}
+	lateRelease = false
+	if res = do(transfer("h12", func(o *httpOpts) { o.mandate = late })); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("the late release gave the spend back: %d", res.StatusCode)
 	}
 
 	// Confirmation required and no channel for it: 202, nothing runs, nothing stays spent.

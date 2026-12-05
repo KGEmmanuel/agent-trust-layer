@@ -1,5 +1,7 @@
 // atl-edge: an Agent Trust Layer verifier that runs in front of a site (Annex F of draft ATL-0001/D0.3).
 //
+// With ATL_EDGE_CONFIG or ATL_EDGE_CONFIG_JSON set it runs in FULL mode, all ten steps (full.go). Otherwise:
+//
 // It performs steps 1 to 5 of clause 8.1 - signature, freshness, replay, operator, revocation - and passes verified
 // requests to the application with the level it established. Mandates are left to the application, which alone knows
 // what a request does.
@@ -185,6 +187,10 @@ func main() {
 	}
 	if len(os.Args) == 3 && os.Args[1] == "verify-json" {
 		verifyJSON(os.Args[2])
+		return
+	}
+	if raw := fullConfigRaw(); raw != nil {
+		runFull(raw) // all ten steps: see full.go
 		return
 	}
 	origin, upstream := os.Getenv("ATL_EDGE_ORIGIN"), os.Getenv("ATL_EDGE_UPSTREAM")

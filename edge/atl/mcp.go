@@ -129,17 +129,17 @@ func (s *MemoryMandateStore) consumeLocked(entries []Consumption, now int64) boo
 
 // ToolConfig of a relying party that verifies MCP tool calls in full.
 type ToolConfig struct {
-	Config                                                    // origin, trust anchors, revocation, clock
-	PrincipalIssuers []string                                 // DIDs of the services whose principal proofs are accepted
-	Policy           map[string]Rule                          // by intent, "*" as fallback (7.2)
+	Config                                                         // origin, trust anchors, revocation, clock
+	PrincipalIssuers []string                                      // DIDs of the services whose principal proofs are accepted
+	Policy           map[string]Rule                               // by intent, "*" as fallback (7.2)
 	Classify         func(tool string, args map[string]any) Action // how the relying party qualifies a tool call (5.4 b)
 	// ClassifyRequest is how the relying party qualifies an HTTP request (5.4 b), for VerifyRequest. One of Classify and
 	// ClassifyRequest is required; a binding whose function is absent refuses everything.
 	ClassifyRequest func(r Request) Action
-	ReceiptSeed      []byte                                   // 32 octets: the key that signs receipts (8.3); none, no receipts
-	ReceiptOnRefuse  bool                                     // also receipt refusals (default false: an exhaustion vector)
-	Mandates         MandateStore                             // default: in memory
-	Held             HeldStore                                // values an agent may send by digest; default: in memory
+	ReceiptSeed     []byte       // 32 octets: the key that signs receipts (8.3); none, no receipts
+	ReceiptOnRefuse bool         // also receipt refusals (default false: an exhaustion vector)
+	Mandates        MandateStore // default: in memory
+	Held            HeldStore    // values an agent may send by digest; default: in memory
 }
 
 // Decision of clause 8.2 for one tool call.

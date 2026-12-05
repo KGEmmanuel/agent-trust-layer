@@ -2,7 +2,7 @@
 
 Two Agent Trust Layer verifiers that run as reverse proxies, Go standard library only, each one static binary:
 
-- **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.4);
+- **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.4); or, with a configuration file, all ten steps (see "atl-edge in full mode");
 - **atl-mcp-guard**, in front of an MCP server: all ten steps, for tool calls (Annex G). See its section below.
 
 The package `atl` they are built on also verifies HTTP requests in full, all ten steps, inside a Go application: see "Full verification of HTTP requests in a Go application".
@@ -103,6 +103,39 @@ What it does not do yet:
 - **A batch that contains a tool call is refused**, so that each call keeps its own decision and receipt.
 - **Levels L3 and L4** are not implemented; a call claiming them is evaluated at level 2 at most.
 
+## atl-edge in full mode: level 2 in front of any HTTP application, no code
+
+Give `atl-edge` a configuration file and it verifies **all ten steps** on every request, in front of an application written in any language: mandate and its derivation chain, principal proof, intent, limits and payees, policy, spending, receipt. The routes in the file say what each request does (clause 5.4 b), so the application is not changed for level 2.
+
+```json
+{ "origin": "https://bank.example", "upstream": "http://app.internal:8080",
+  "trustAnchors": ["did:key:..."], "principalIssuers": ["did:key:..."],
+  "policy": { "balance": { "minLevel": 1 }, "transfer": { "minLevel": 2 }, "*": { "minLevel": 0 } },
+  "routes": [
+    { "method": "POST", "path": "/accounts/*/transfers", "intent": "transfer",
+      "amount": "amount.value", "currency": "amount.currency", "payee": "to" },
+    { "method": "GET", "path": "/accounts/*/balance", "intent": "balance" } ],
+  "revocationFeed": { "url": "https://atl.cognitagrc.io/revocations/<tenant>", "issuer": "did:key:..." },
+  "ledger": { "url": "https://atl.cognitagrc.io/v1/ledger/receipts" } }
+```
+
+```
+ATL_EDGE_CONFIG=atl-edge.json ATL_EDGE_RECEIPT_SEED=<32 octets, base64url> ./atl-edge
+```
+
+- **Routes.** `path` is matched segment by segment: `*` is one segment, a final `**` any remainder; `method` empty or `*` matches all. `amount`, `currency` and `payee` name where the value is: a dotted path in the JSON body, `query:<name>`, `path:<n>` (the n-th segment, from 0), or `=<value>` for a constant. A value that is absent leaves the field empty, and a mandate with a limit then refuses the request: a missing amount is never read as zero. A query or path amount counts only if it is plain decimal digits. The first route that matches decides; a request no route matches is decided by the `*` rule, or refused.
+- **The edge refuses to start** on a configuration that would run and not protect: no policy, no routes, a route whose intent has no rule (and no `*` rule), a rule without `minLevel`, no trust anchor.
+- **What the application receives**: `Atl-Edge-Level`, `Atl-Edge-Identified`, `Atl-Edge-Agent`, `Atl-Edge-Operator`, `Atl-Edge-Via` and `Atl-Edge-Intent`, set by the edge after removing any a caller sent, and the body unchanged.
+- **When the application did not carry an action out** (it refused it itself, the account was frozen, the payee blocked), it answers with the response header `Atl-Action: not-performed`, whatever its status. The edge gives the spend back, issues no receipt, and the agent reads `Agent-Trust-Released: ?1`. A request that never reached the application is given back too. Any other answer, an error status included, stays spent with its receipt: an error status alone does not say whether the action ran. The application cannot set `Agent-Trust-Receipt` or `Agent-Trust-Released` itself; the edge removes them.
+- **Refusals** are `403 {"error":"refused"}`, with `Agent-Trust-Required: level=N` or `Agent-Trust-Inline` when they apply; the reason goes to the edge's log only (`reason=payee-not-allowed`, and so on). A `confirm` decision is answered `202` and nothing runs: the edge has no channel to obtain the confirmation.
+- **Several copies**: `ATL_EDGE_REDIS_URL` makes them share nonces, mandate consumption and the values sent by digest (operator attestations included). Without it, run one copy: two copies with their own memory would each accept a single-use mandate once.
+- Secrets are never in the file: `ATL_EDGE_RECEIPT_SEED`, `ATL_EDGE_LEDGER_KEY`, `ATL_EDGE_REDIS_URL`. Without a receipt seed, receipts are signed by a key drawn at start.
+- `GET /.well-known/atl-edge` says `"steps": "1-10"` and names the receipt key; `GET /.well-known/atl-policy` publishes the policy.
+
+Without a configuration file, `atl-edge` runs as before: steps 1 to 5, with the environment variables of "Run".
+
+Checked end to end by `node ../interop/edge_full_e2e.mjs`: it builds the binary, starts it in full mode in front of a small application that knows nothing of ATL, and drives it with the Python agent library over real HTTP. That covers acceptance with a signed receipt, a refusal by the application and the spend given back, a budget, a payee not named, by digest with the hint and one retry, level 1, forged edge headers, and the policy (12 checks).
+
 ## Full verification of HTTP requests in a Go application
 
 The edge stops at step 5. A relying party written in Go performs the other five itself, with the same package: `ToolVerifier.VerifyRequest` runs **all ten steps** on an HTTP request (mandate and its derivation chain, principal proof, intent, limits and payees, policy, consumption, receipt), and `ToolVerifier.Handler` is the middleware that does it in front of an `http.Handler`. Steps 1 to 3 are the edge's own code and steps 4 to 10 are the guard's: one policy, one mandate store and one store of held values serve the HTTP requests and the tool calls of a relying party.
@@ -124,18 +157,20 @@ v, err := atl.NewToolVerifier(atl.ToolConfig{
 http.ListenAndServe(":8080", v.Handler(app, atl.HandlerConfig{}))
 ```
 
-- An accepted request reaches the application with the decision and the body: `atl.AcceptedFrom(r)`. When the application knows it did not carry the action out, it calls `Release()` on it and the mandate's spend is given back, once.
+- An accepted request reaches the application with the decision and the body: `atl.AcceptedFrom(r)`. When the application knows it did not carry the action out, it calls `Release()` on it BEFORE it starts its response: the spend is given back once, the response carries `Agent-Trust-Released: ?1` and no receipt. Once the response has started the outcome is final, and `Release()` gives nothing back.
 - A refusal is answered `403 {"error":"refused"}`, with `Agent-Trust-Required: level=N` when the level is the cause and `Agent-Trust-Inline` when a value sent by digest is not held. It never says which verification failed.
 - A `confirm` decision is handed to `HandlerConfig.OnConfirm`; without one the answer is `202`, nothing runs and the spend is given back (`Agent-Trust-Released: ?1`).
-- The receipt, for level 2 and above, is in the response field `Agent-Trust-Receipt`. The policy is published at `/.well-known/atl-policy`.
+- The receipt, for level 2 and above, is put in the response field `Agent-Trust-Receipt` when the application starts its response, and given to `HandlerConfig.OnReceipt` (for a ledger), unless the spend was given back. The policy is published at `/.well-known/atl-policy`.
 - A verifier built with `Classify` only (tools) refuses every HTTP request, and one built with `ClassifyRequest` only refuses every tool call: a binding nobody qualified is never served by the fallback rule of the policy.
 - Use `RedisStore` for `Nonces`, `Mandates` and `Held` when several processes serve one relying party, as for the guard.
 
-It gives the JavaScript reference's decision, level, reason and required level on each of the 54 published HTTP vectors and on the by-digest sequence (`atl/http_test.go`); on the requests the Python library signs, it agrees with the reference, and their receipts name the same request, decision, level and provenance (`../interop/run.mjs`). Eighteen of its rules were each removed in turn, and each time a test failed. There is no command for it: it is a library, because only the application knows what a request does.
+It gives the JavaScript reference's decision, level, reason and required level on each of the 54 published HTTP vectors and on the by-digest sequence (`atl/http_test.go`); on the requests the Python library signs, it agrees with the reference, and their receipts name the same request, decision, level and provenance (`../interop/run.mjs`). Its rules, those of the middleware and of full mode were each removed in turn (37 in all), and each time a test failed. Two copies sharing one Redis behave as one relying party (`TestHTTPGuardCopiesShareOneRedis`).
+
+Measured on a laptop (Intel i5-1135G7, `go test -run ^$ -bench VerifyRequest -benchmem ./atl`): about **0.36 to 0.40 ms** for all ten steps of an accepted level-2 HTTP request, the same with operator, mandate and proof sent by digest (each is verified again in full, by design: holding a value earns it no trust), and about **0.22 ms** for the edge's steps 1 to 5 at level 1. Most of it is the five Ed25519 verifications. The edge adds the network hop to the application.
 
 ## Known gaps
 
-- **Operator attestations by digest are remembered per instance.** Nonces can be shared: with `ATL_EDGE_REDIS_URL` the copies of the edge keep them in one Redis. Without it, use `ATL_EDGE_STATELESS_L1` or a single instance.
+- **In the default mode (steps 1 to 5), operator attestations by digest are remembered per instance**; full mode shares them through Redis. Nonces can be shared: with `ATL_EDGE_REDIS_URL` the copies of the edge keep them in one Redis. Without it, use `ATL_EDGE_STATELESS_L1` or a single instance.
 - **Revocation**: a static list (`ATL_EDGE_REVOKED`), and a list fetched whole and cached with `ATL_EDGE_REVOCATION_URL` and `ATL_EDGE_REVOCATION_ISSUER` (5.2). The edge establishes L1 at most, which 5.2 allows to accept while the list is stale; the application applies the stale rule at L2.
 - **The MCP binding is not checked here**: a tool call travels in the body, and the edge passes it to the application or gateway, which verifies it.
 - **Not a WebAssembly module** and not a plugin for Envoy, NGINX or a CDN: a separate process.
