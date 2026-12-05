@@ -89,7 +89,11 @@ func NewProxy(v *Verifier, pc ProxyConfig) http.Handler {
 		if res.Decision != "pass" {
 			// As at the application: say nothing of which check failed (8.2). Only the totals count it.
 			stats.refuse(StepOf(res.Reason))
-			send(w, http.StatusForbidden, map[string]string{"error": "refused"}, nil)
+			var hint map[string]string
+			if len(res.Inline) > 0 {
+				hint = map[string]string{InlineHeader: strings.Join(res.Inline, ", ")}
+			}
+			send(w, http.StatusForbidden, map[string]string{"error": "refused"}, hint)
 			return
 		}
 		if res.Level < 1 {

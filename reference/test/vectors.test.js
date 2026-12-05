@@ -113,7 +113,7 @@ for (const q of digestFile.sequences) {
     for (const [i, x] of q.steps.entries()) {
       action = x.action;
       const r = x.message ? await verifier.verifyToolCall(x.message) : await verifier.verify(x.request);
-      assert.deepEqual({ decision: r.decision, level: r.level, reason: r.reason }, x.expect, `step ${i}: ${x.about} ${r.detail ?? ''}`);
+      assert.deepEqual({ decision: r.decision, level: r.level, reason: r.reason, inline: r.inline }, x.expect, `step ${i}: ${x.about} ${r.detail ?? ''}`);
     }
   });
 }

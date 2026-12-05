@@ -307,7 +307,8 @@ export function buildReleaseVectors() {
  *
  * To run a sequence: build ONE verifier with the relying party below and keep it for the whole sequence. For each step,
  * in order, verify `message` (binding "mcp") or `request` (binding "http"), classified as `action`; the decision,
- * level and reason must be `expect`.
+ * level and reason must be `expect`, and so must `inline`: the members the relying party tells the agent to send inline
+ * (null when it gives no such hint).
  */
 export function buildByDigestVectors() {
   const s = scenario();
@@ -318,14 +319,15 @@ export function buildByDigestVectors() {
   let n = 0;
   const call = (mandate, o = {}, agent = s.agent) => agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'dig-' + (++n) }, { level: 2, intent: 'book', mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + n, ...o });
   const http = (mandate, o = {}) => { const r = s.agent.signRequest({ method: 'POST', url: ORIGIN + '/reservations', body: JSON.stringify({ amount: 18000, currency: 'EUR' }) }, { level: 2, intent: { verb: 'book' }, mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + (++n), ...o }); return { method: r.method, url: r.url, headers: r.headers, body: r.body }; };
-  const step = (about, what, expect, action = book) => ({ about, ...('jsonrpc' in what ? { message: what } : { request: what }), action, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null } });
-  const accept = { decision: 'accept' }, refuse = (reason) => ({ decision: 'refuse', reason });
+  const step = (about, what, expect, action = book) => ({ about, ...('jsonrpc' in what ? { message: what } : { request: what }), action, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null, inline: expect.inline ?? null } });
+  // `inline`: the members the relying party says to send inline, when the refusal is for a digest it does not hold.
+  const accept = { decision: 'accept' }, refuse = (reason, inline = null) => ({ decision: 'refuse', reason, inline });
   const sequences = [];
   const seq = (name, binding, about, steps) => sequences.push({ name, binding, about, steps });
 
   let m = s.mandate({ jti: 'dig-repeat-1' });
   seq('unknown-inline-digest', 'mcp', 'A digest is refused until the relying party has verified the value inline once; then it is enough', [
-    step('mandate and principal proof by digest, never seen here', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+    step('mandate and principal proof by digest, never seen here', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown', ['mandate', 'principal'])),
     step('the same, inline', call(m), accept),
     step('operator, mandate and principal proof by digest', call(m, all), accept),
     step('and again: a repeatable mandate, three digests each time', call(m, all), accept),
@@ -333,7 +335,7 @@ export function buildByDigestVectors() {
   m = s.mandate({ jti: 'dig-principal' });
   seq('principal-unknown', 'mcp', 'Each value is held on its own: a known mandate does not make an unknown principal proof known', [
     step('inline', call(m), accept),
-    step('the mandate by digest, with the digest of a principal proof this relying party never saw', call(m, { mandateByDigest: true, principalByDigest: true, principal: s.proof({ exp: NOW + 7200 }) }), refuse('principal-unknown')),
+    step('the mandate by digest, with the digest of a principal proof this relying party never saw', call(m, { mandateByDigest: true, principalByDigest: true, principal: s.proof({ exp: NOW + 7200 }) }), refuse('principal-unknown', ['principal'])),
   ]);
   m = s.mandate({ use: 'budget', jti: 'dig-budget' });
   seq('budget-across-forms', 'mcp', 'By digest or inline, it is the same mandate: its budget is one budget', [
@@ -348,7 +350,7 @@ export function buildByDigestVectors() {
   m = s.mandate({ jti: 'dig-wrong-audience', audience: 'https://other.example' });
   seq('refused-inline-is-not-held', 'mcp', 'A mandate that did not verify is not held: its digest stays unknown', [
     step('a mandate issued for another relying party, inline', call(m), refuse('wrong-audience')),
-    step('the same mandate by digest', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+    step('the same mandate by digest', call(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown', ['mandate', 'principal'])),
   ]);
   m = s.mandate({ jti: 'dig-both' });
   const both = call(m);
@@ -364,7 +366,7 @@ export function buildByDigestVectors() {
   ]);
   m = s.mandate({ jti: 'dig-http' });
   seq('http-unknown-inline-digest', 'http', 'The same over HTTP: mandate-digest and principal-digest in the Agent-Trust field', [
-    step('by digest, never seen here', http(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown')),
+    step('by digest, never seen here', http(m, { mandateByDigest: true, principalByDigest: true }), refuse('mandate-unknown', ['mandate', 'principal'])),
     step('inline', http(m), accept),
     step('operator, mandate and principal proof by digest', http(m, all), accept),
   ]);

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
@@ -33,9 +34,10 @@ type byDigestFile struct {
 				Currency string `json:"currency"`
 			} `json:"action"`
 			Expect struct {
-				Decision string  `json:"decision"`
-				Level    int     `json:"level"`
-				Reason   *string `json:"reason"`
+				Decision string   `json:"decision"`
+				Level    int      `json:"level"`
+				Reason   *string  `json:"reason"`
+				Inline   []string `json:"inline"`
 			} `json:"expect"`
 		} `json:"steps"`
 	} `json:"sequences"`
@@ -115,6 +117,9 @@ func TestByDigestVectors(t *testing.T) {
 					}
 					if d.Decision != x.Expect.Decision || d.Level != x.Expect.Level || d.Reason != reason {
 						t.Fatalf("step %d (%s): decision %s level %d reason %q (%s); expected %s level %d reason %q", i, x.About, d.Decision, d.Level, d.Reason, d.Detail, x.Expect.Decision, x.Expect.Level, reason)
+					}
+					if !slices.Equal(d.Inline, x.Expect.Inline) {
+						t.Fatalf("step %d (%s): the hint is %v, expected %v", i, x.About, d.Inline, x.Expect.Inline)
 					}
 				}
 			})
@@ -220,5 +225,69 @@ func TestMemoryHeldStore(t *testing.T) {
 	_ = s.Hold(HeldMandate, "d4", "m4", 1000, 300)
 	if v, _ := s.Held(HeldMandate, "d4", 300); v != "m4" || len(s.held) > 3 {
 		t.Fatalf("bounded store: holds %d, d4=%q", len(s.held), v)
+	}
+}
+
+// The hint: when a call is refused because this relying party does not hold a value sent by digest, it says which
+// members to send inline. It says so for that cause only, and a relying party may decline to say it.
+func TestInlineHint(t *testing.T) {
+	k := newKit()
+	build := func(silent bool) *ToolVerifier {
+		cfg := k.config(bankPolicy, bankClassify)
+		cfg.NoInlineHint = silent
+		v, err := NewToolVerifier(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	m := k.mandate("hint", "repeat", transferScope(250000))
+	v := build(false)
+
+	// Everything by digest, nothing held: the operator comes first, and nothing later is looked at.
+	d := v.VerifyToolCall(k.callByDigest(t, "1", "transfer", xaf(1000), "transfer", m, "h1"))
+	if d.Reason != "operator-unknown" || !slices.Equal(d.Inline, []string{"operator"}) {
+		t.Fatalf("operator unknown: %+v", d)
+	}
+	// The JSON-RPC error carries the hint, and still no reason.
+	e := MCPRefusal("1", d)["error"].(map[string]any)
+	data, _ := e["data"].(map[string]any)
+	if e["message"] != "refused" || !slices.Equal(data["inline"].([]string), []string{"operator"}) || len(e) != 3 {
+		t.Fatalf("the refusal sent to the agent: %v", e)
+	}
+	// Inline once, then by digest: accepted, with no hint.
+	if d = v.VerifyToolCall(k.call(t, "2", "transfer", xaf(1000), 2, "transfer", m, "h2", false)); d.Decision != "accept" || d.Inline != nil {
+		t.Fatalf("inline: %+v", d)
+	}
+	if d = v.VerifyToolCall(k.callByDigest(t, "3", "transfer", xaf(1000), "transfer", m, "h3")); d.Decision != "accept" || d.Inline != nil {
+		t.Fatalf("by digest: %+v", d)
+	}
+	// A mandate never seen, with a principal proof that is held: only the mandate is asked for.
+	other := k.mandate("hint-other", "repeat", transferScope(250000))
+	d = v.VerifyToolCall(k.callByDigest(t, "4", "transfer", xaf(1000), "transfer", other, "h4"))
+	if d.Reason != "mandate-unknown" || !slices.Equal(d.Inline, []string{"mandate"}) {
+		t.Fatalf("mandate unknown, principal held: %+v", d)
+	}
+	// Any other refusal carries no hint, and its error has no data at all.
+	d = v.VerifyToolCall(k.call(t, "5", "transfer", xaf(999999999), 2, "transfer", m, "h5", false))
+	if d.Decision != "refuse" || d.Inline != nil {
+		t.Fatalf("a refusal for another cause: %+v", d)
+	}
+	if e := MCPRefusal("5", d)["error"].(map[string]any); e["data"] != nil {
+		t.Fatalf("a refusal for another cause carries data: %v", e)
+	}
+	// A required level and a hint sit side by side.
+	two := 2
+	if data := MCPRefusal("6", Decision{Decision: "refuse", Required: &two, Inline: []string{"mandate", "principal"}})["error"].(map[string]any)["data"].(map[string]any); data["requiredLevel"] != 2 || len(data) != 2 {
+		t.Fatalf("level and hint together: %v", data)
+	}
+
+	// A relying party that declines to hint: the same refusals, with nothing said.
+	silent := build(true)
+	if d = silent.VerifyToolCall(k.callByDigest(t, "7", "transfer", xaf(1000), "transfer", m, "h7")); d.Reason != "operator-unknown" || d.Inline != nil {
+		t.Fatalf("silent relying party: %+v", d)
+	}
+	if e := MCPRefusal("7", d)["error"].(map[string]any); e["data"] != nil {
+		t.Fatalf("silent relying party sent data: %v", e)
 	}
 }

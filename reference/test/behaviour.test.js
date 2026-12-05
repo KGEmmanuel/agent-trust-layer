@@ -5,8 +5,8 @@ import { parseDictionary, serializeDictionary, SfError } from '../core/sf.js';
 import { identityFromSeed, pairwiseIdentity, resolveDid, base58Encode, base58Decode, sign, verify, sha256, thumbprintOfRaw } from '../core/keys.js';
 import { signToken, verifyToken, decodeToken, TokenError } from '../core/token.js';
 import { issueAnchorAttestation, issueOperatorAttestation, operatorBundle, issueMandate, TYPES } from '../core/issue.js';
-import { createAgent, receiptFromResponse } from '../agent/index.js';
-import { createVerifier, middleware, POLICY_PATH, memoryMandateStore, memoryHeldStore, answerNotPerformed, OUTCOMES, releasesOn } from '../verifier/index.js';
+import { createAgent, receiptFromResponse, inlineFromResponse, withInline } from '../agent/index.js';
+import { createVerifier, middleware, mcpRefusal, POLICY_PATH, memoryMandateStore, memoryHeldStore, answerNotPerformed, OUTCOMES, releasesOn } from '../verifier/index.js';
 import { scenario, NOW, ORIGIN, DAY } from '../tools/scenario.js';
 
 const book = { intent: 'book', amount: 28000, currency: 'EUR' };
@@ -597,4 +597,90 @@ test('by digest: a member is given once, and a mandate that did not verify is no
   for (let i = 0; i < 5; i++) tiny.put('mandate', 'd' + i, 'm' + i, NOW + DAY * 400);
   assert.ok(tiny.size() <= 2 && tiny.get('mandate', 'd4') === 'm4');
   assert.equal(tiny.get('principal', 'd4'), null, 'kinds are separate');
+});
+
+// ---------------------------------------------------------------- the hint: which members to send inline (proposed for Draft 0.5)
+
+test('inline hint: a refusal for a digest this relying party does not hold names exactly the members to resend, and nothing else is hinted', async () => {
+  const s = scenario();
+  const classify = () => ({ intent: 'book', amount: 18000, currency: 'EUR' });
+  const verifier = createVerifier({ ...s.verifierOptions(), classify });
+  const mandate = s.mandate({ jti: 'hint-1' }), principal = s.proof();
+  const send = (v, o) => v.verify(s.agent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: NOW, ...o }));
+  const pick = (r) => [r.decision, r.reason, r.inline];
+
+  assert.deepEqual(pick(await send(verifier, { operatorByDigest: true, mandateByDigest: true, principalByDigest: true })), ['refuse', 'operator-unknown', ['operator']], 'the operator comes first: nothing later is looked at before the agent is identified');
+  assert.deepEqual(pick(await send(verifier, { mandateByDigest: true, principalByDigest: true })), ['refuse', 'mandate-unknown', ['mandate', 'principal']], 'both are named, so that one retry is enough');
+  assert.deepEqual(pick(await send(verifier, { principalByDigest: true })), ['refuse', 'principal-unknown', ['principal']]);
+  assert.deepEqual(pick(await send(verifier, {})), ['accept', null, null]);
+  assert.deepEqual(pick(await send(verifier, { mandateByDigest: true, principalByDigest: true, principal: s.proof({ exp: NOW + 7200 }) })), ['refuse', 'principal-unknown', ['principal']], 'the mandate is held now: only the principal proof is asked for');
+  assert.deepEqual(pick(await send(verifier, { operatorByDigest: true, mandateByDigest: true, principalByDigest: true })), ['accept', null, null]);
+
+  // Every other refusal says nothing: the hint is not a way to learn which verification failed.
+  const elsewhere = s.mandate({ jti: 'hint-2', audience: 'https://other.example' });
+  assert.deepEqual(pick(await verifier.verify(s.agent.signRequest(post(), l2(s, { mandate: elsewhere })))), ['refuse', 'wrong-audience', null]);
+  const stranger = await verifier.verify(s.subAgent.signRequest(post(), { level: 2, intent: { verb: 'book' }, mandate, principal, now: NOW, mandateByDigest: true, principalByDigest: true }));
+  assert.deepEqual(pick(stranger), ['refuse', 'mandate-invalid', null], 'a held mandate that is not this agent\'s: no hint');
+  const tampered = s.agent.signRequest(post(), l2(s));
+  tampered.headers['agent-trust'] = tampered.headers['agent-trust'].replace('trust-level=2', 'trust-level=3');
+  assert.deepEqual(pick(await verifier.verify(tampered)), ['refuse', 'bad-signature', null]);
+
+  // A relying party may decline to hint: the refusal then looks like any other.
+  const silent = createVerifier({ ...s.verifierOptions(), classify, inlineHint: false });
+  assert.deepEqual(pick(await send(silent, { mandateByDigest: true, principalByDigest: true })), ['refuse', 'mandate-unknown', null]);
+  assert.deepEqual(pick(await send(createVerifier({ ...s.verifierOptions(), classify, inlineHint: false }), { operatorByDigest: true })), ['refuse', 'operator-unknown', null]);
+
+  // The edge (steps 1 to 5) hints for the operator, and its result is otherwise unchanged.
+  const edge = createVerifier({ ...s.verifierOptions(), classify });
+  const e = await edge.verifyEdge(s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW, operatorByDigest: true }));
+  assert.deepEqual([e.decision, e.reason, e.inline], ['refuse', 'operator-unknown', ['operator']]);
+  assert.ok(!('inline' in (await edge.verifyEdge(s.agent.signRequest({ method: 'GET', url: ORIGIN + '/search' }, { level: 1, now: NOW })))));
+});
+
+test('inline hint over the wire: the middleware and the MCP error carry it, the agent reads it and one retry is enough', async () => {
+  const s = scenario();
+  let origin, verifier;
+  const server = http.createServer((req, res) => middleware(verifier)(req, res, () => { res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}'); }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  verifier = createVerifier({ ...s.verifierOptions(), origin, classify: () => ({ intent: 'book', amount: 18000, currency: 'EUR' }), now: undefined });
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const agent = createAgent({ identity: s.id.agent, operator: operatorBundle(issueOperatorAttestation(s.id.operator, { agent: s.id.agent.did, iat: now, exp: now + 600 }), [issueAnchorAttestation(s.id.anchorA, { operator: s.id.operator.did, iat: now, exp: now + 600 })]) });
+    const tokens = { mandate: s.mandate({ audience: origin, nbf: now - 60, exp: now + 600, jti: 'hint-wire' }), principal: s.proof({ audience: origin, exp: now + 600 }) };
+    const attempt = async (options) => {
+      const r = agent.signRequest({ method: 'POST', url: origin + '/reservations', body: JSON.stringify({ amount: 18000 }) }, { level: 2, intent: { verb: 'book' }, ...tokens, ...options });
+      const res = await fetch(r.url, { method: 'POST', headers: r.headers, body: r.body });
+      return { status: res.status, hint: inlineFromResponse(res.headers), body: await res.json(), octets: r.headers['agent-trust'].length };
+    };
+    // What an agent does: send by digest; if refused with a hint, send once more with those members inline.
+    let options = { operatorByDigest: true, mandateByDigest: true, principalByDigest: true };
+    const trail = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await attempt(options);
+      trail.push([r.status, r.hint]);
+      assert.deepEqual(r.status === 403 ? r.body : {}, r.status === 403 ? { error: 'refused' } : {}, 'the body of a refusal says nothing more than before');
+      if (r.status !== 403) break;
+      options = withInline(options, r.hint);
+    }
+    assert.deepEqual(trail, [[403, ['operator']], [403, ['mandate', 'principal']], [200, null]], 'operator first (the agent is not yet identified), then both tokens, then accepted');
+    const compact = await attempt({ operatorByDigest: true, mandateByDigest: true, principalByDigest: true });
+    assert.deepEqual([compact.status, compact.hint], [200, null]);
+    assert.ok(compact.octets < 400, compact.octets + ' octets');
+  } finally { server.close(); }
+
+  // The MCP error: the hint sits beside the required level, and only when there is one.
+  assert.deepEqual(mcpRefusal(7, { decision: 'refuse', required: null, inline: ['mandate', 'principal'] }).error, { code: -32001, message: 'refused', data: { inline: ['mandate', 'principal'] } });
+  assert.deepEqual(mcpRefusal(7, { decision: 'refuse', required: 2, inline: ['operator'] }).error.data, { requiredLevel: 2, inline: ['operator'] });
+  assert.deepEqual(mcpRefusal(7, { decision: 'refuse', required: null, inline: null }).error, { code: -32001, message: 'refused' });
+
+  // The agent reads the hint from headers of any shape and from a JSON-RPC error, and ignores anything else.
+  assert.deepEqual(inlineFromResponse({ 'Agent-Trust-Inline': 'mandate, principal' }), ['mandate', 'principal']);
+  assert.deepEqual(inlineFromResponse(new Headers({ 'agent-trust-inline': 'operator' })), ['operator']);
+  assert.deepEqual(inlineFromResponse({ jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'refused', data: { inline: ['principal'] } } }), ['principal']);
+  for (const junk of [{}, null, { 'agent-trust-inline': '' }, { 'agent-trust-inline': 'mandate, password' }, { 'agent-trust-inline': 'mandate, mandate' }, { 'agent-trust-inline': 'operator, mandate, principal, operator' }, { error: { data: { inline: 'mandate' } } }, { error: { data: { inline: [] } } }, { error: { data: {} } }]) assert.equal(inlineFromResponse(junk), null, JSON.stringify(junk));
+  // The retry options: what was asked for goes inline, the rest stays by digest; with no hint, everything goes inline.
+  const byDigest = { level: 2, operatorByDigest: true, mandateByDigest: true, principalByDigest: true };
+  assert.deepEqual(withInline(byDigest, ['mandate']), { level: 2, operatorByDigest: true, mandateByDigest: false, principalByDigest: true });
+  assert.deepEqual(withInline(byDigest, null), { level: 2, operatorByDigest: false, mandateByDigest: false, principalByDigest: false });
 });

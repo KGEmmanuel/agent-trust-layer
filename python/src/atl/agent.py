@@ -86,10 +86,15 @@ class Agent:
 
     def sign_request(self, method: str, url: str, headers: dict | None = None, body: bytes | None = None, *, level: int = 1,
                      intent=None, mandate: str | None = None, principal: str | None = None, provenance=None,
-                     operator_by_digest: bool = False, idempotency_key: str | None = None,
+                     operator_by_digest: bool = False, mandate_by_digest: bool = False, principal_by_digest: bool = False,
+                     idempotency_key: str | None = None,
                      now: int | None = None, ttl: int = 60, nonce: str | None = None) -> dict:
         """Returns the request headers (lower-case names) with the ATL fields added.
-        intent: a verb, or (verb, {param: value})."""
+        intent: a verb, or (verb, {param: value}).
+        mandate_by_digest, principal_by_digest: send the SHA-256 digest of the mandate and of the principal proof in
+        place of the tokens (proposed for Draft 0.5, spec/proposals/0.5-by-digest.md), as operator_by_digest does for
+        the operator attestation. Pass the tokens as usual. The relying party must already hold them, from an earlier
+        request that carried them inline; if it refuses, see inline_from_headers and with_inline."""
         verb, intent_params = _intent(intent)
         self._check(level, ttl, mandate, principal, verb)
         if not url.startswith(("http://", "https://")):
@@ -100,9 +105,9 @@ class Agent:
         members = [("atl-version", ATL_VERSION, None), ("agent-id", self.identity.did, None)]
         members.append(("operator-digest", self.operator_digest, None) if operator_by_digest else ("operator", self.operator, None))
         if principal:
-            members.append(("principal", principal, None))
+            members.append(("principal-digest", sha256(principal), None) if principal_by_digest else ("principal", principal, None))
         if mandate:
-            members.append(("mandate", mandate, None))
+            members.append(("mandate-digest", sha256(mandate), None) if mandate_by_digest else ("mandate", mandate, None))
         if verb:
             members.append(("intent", sf.Token(verb), {k: sf.token_or_string(v) if isinstance(v, str) else v for k, v in intent_params.items()}))
         if parents:
@@ -130,6 +135,7 @@ class Agent:
 
     def sign_tool_call(self, server: str, name: str, arguments: dict | None = None, *, id=None, level: int = 1, intent=None,
                        mandate: str | None = None, principal: str | None = None, provenance=None, operator_by_digest: bool = False,
+                       mandate_by_digest: bool = False, principal_by_digest: bool = False,
                        now: int | None = None, ttl: int = 60, nonce: str | None = None) -> dict:
         """A signed JSON-RPC "tools/call" request (Annex G). server: the origin of the MCP server."""
         verb, _ = _intent(intent)
@@ -144,9 +150,9 @@ class Agent:
         at = {"atlVersion": ATL_VERSION, "agentId": self.identity.did}
         at.update({"operatorDigest": b64u(self.operator_digest)} if operator_by_digest else {"operator": self.operator})
         if principal:
-            at["principal"] = principal
+            at.update({"principalDigest": b64u(sha256(principal))} if principal_by_digest else {"principal": principal})
         if mandate:
-            at["mandate"] = mandate
+            at.update({"mandateDigest": b64u(sha256(mandate))} if mandate_by_digest else {"mandate": mandate})
         if verb:
             at["intent"] = verb
         if parents:
@@ -157,6 +163,40 @@ class Agent:
         at["signature"] = b64u(self.identity.sign(mcp_signing_input(name, server, at)))
         return {"jsonrpc": "2.0", "id": id if id is not None else b64u(os.urandom(6)), "method": MCP_METHOD,
                 "params": {"name": name, "arguments": args, "_meta": {"agentTrust": at}}}
+
+
+INLINE_MEMBERS = ("operator", "mandate", "principal")
+
+
+def _inline(names) -> list[str] | None:
+    """A hint is used only if it is exactly a list of distinct member names: it comes from the other side, and it
+    decides nothing but what to send again."""
+    if not isinstance(names, list) or not names or len(names) > len(INLINE_MEMBERS) or len(set(names)) != len(names):
+        return None
+    return names if all(n in INLINE_MEMBERS for n in names) else None
+
+
+def inline_from_headers(headers) -> list[str] | None:
+    """The members a relying party asks to receive inline, when it refused a request because it does not hold a value
+    sent by digest (response field Agent-Trust-Inline, proposed for Draft 0.5). None when it says nothing."""
+    value = {k.lower(): v for k, v in dict(headers).items()}.get("agent-trust-inline")
+    return _inline([x.strip() for x in value.split(",")]) if isinstance(value, str) and value.strip() else None
+
+
+def inline_from_tool_response(response: dict) -> list[str] | None:
+    """The same hint in the JSON-RPC error of a refused tool call (error.data.inline)."""
+    data = ((response or {}).get("error") or {}).get("data")
+    return _inline(data.get("inline")) if isinstance(data, dict) else None
+
+
+def with_inline(options: dict, inline: list[str] | None = None) -> dict:
+    """The signing options for the one retry after such a refusal: the same options, with the members the relying
+    party asked for sent inline. With no hint (None), everything is sent inline: the blind retry of clause 6.2."""
+    out = dict(options)
+    for member in INLINE_MEMBERS:
+        if inline is None or member in inline:
+            out[member + "_by_digest"] = False
+    return out
 
 
 def receipt_from_headers(headers) -> str | None:

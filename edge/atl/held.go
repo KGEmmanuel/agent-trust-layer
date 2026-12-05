@@ -108,8 +108,9 @@ func digestOf(value string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// heldValue returns the value this relying party holds for a digest sent by the agent, or refuses with "<kind>-unknown".
-// A value that does not hash to the digest is treated as not held: the store is not trusted.
+// heldFor returns the value this relying party holds for a digest sent by the agent, or "" when it holds none. A value
+// that does not hash to the digest is treated as not held: the store is not trusted. An error is a refusal: the store
+// could not answer.
 func (t *ToolVerifier) heldFor(kind string, digest []byte, now int64) (string, error) {
 	want := hex.EncodeToString(digest)
 	value, err := t.tc.Held.Held(kind, want, now)
@@ -117,7 +118,7 @@ func (t *ToolVerifier) heldFor(kind string, digest []byte, now int64) (string, e
 		return "", refuse("store-unavailable", err.Error())
 	}
 	if value == "" || digestOf(value) != want {
-		return "", refuse(kind+"-unknown", "send the "+kind+" inline once")
+		return "", nil
 	}
 	return value, nil
 }

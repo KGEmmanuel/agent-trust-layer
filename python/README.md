@@ -26,6 +26,22 @@ client.post("https://shop.example/reservations", json=order,
             auth=ATLAuth(agent, level=2, intent="book", mandate=mandate_for_shop, principal=proof))
 ```
 
+## Smaller requests: by digest
+
+Once a site has verified your operator attestation, your mandate and your principal proof, you can send their SHA-256
+digests in their place (the last two are proposed for Draft 0.5, `../spec/proposals/0.5-by-digest.md`):
+
+```python
+auth = ATLAuth(agent, level=2, intent="book", mandate=mandate_for_shop, principal=proof,
+               operator_by_digest=True, mandate_by_digest=True, principal_by_digest=True)
+client.post("https://shop.example/reservations", json=order, auth=auth)
+```
+
+If the site does not hold them yet it refuses, and `ATLAuth` sends the request once more by itself: with the members the
+site asks for inline (response field `Agent-Trust-Inline`), or with all of them when the site does not say. A second
+refusal is returned to you. When you sign yourself, `inline_from_headers`, `inline_from_tool_response` and
+`with_inline` do the same.
+
 ## An MCP tool call
 
 ```python

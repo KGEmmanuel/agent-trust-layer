@@ -28,9 +28,18 @@ export const MAX_HEADER = 8192; // octets of Agent-Trust, or of the agentTrust o
 
 /** A verification that failed. `code` is for the relying party's own logs; it is not sent to the client (8.2). */
 export class Refusal extends Error {
-  constructor(code, detail) { super(detail ? `${code}: ${detail}` : code); this.code = code; }
+  constructor(code, detail, inline = null) { super(detail ? `${code}: ${detail}` : code); this.code = code; this.inline = inline; }
 }
-const refuse = (code, detail) => { throw new Refusal(code, detail); };
+// `inline` names the members the relying party does not hold and that were designated by digest: see INLINE_HEADER.
+const refuse = (code, detail, inline = null) => { throw new Refusal(code, detail, inline); };
+
+/**
+ * The hint a relying party may give when it refuses a request because it does not hold a value designated by digest
+ * (proposed for Draft 0.5, spec/proposals/0.5-by-digest.md): the members to send inline, among INLINE_MEMBERS. Over HTTP
+ * it is the response field Agent-Trust-Inline, a list of tokens; over MCP it is `inline`, an array, in the data of the
+ * JSON-RPC error. It says something about what the relying party holds, and nothing about the request.
+ */
+export const INLINE_HEADER = 'Agent-Trust-Inline', INLINE_MEMBERS = Object.freeze(['operator', 'mandate', 'principal']);
 const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === 'string' && s.length > 0;
 const USE_RANK = { single: 0, budget: 1, repeat: 2 };
@@ -150,6 +159,9 @@ const SPENT = Symbol('atl.spent');
  *   statelessL1       do not track nonces for safe L1 requests whose validity is at most 60 s (6.4)
  *   webBotAuth        { resolveKey(keyid, signatureAgent) => { publicKey, operator } | null }: accept a signature made
  *                     under the IETF Web Bot Auth drafts, from a key the relying party has registered, as level L1
+ *   inlineHint        say, in a refusal caused by a digest this relying party does not hold, which members to send
+ *                     inline (result.inline). Default true. False makes such a refusal look like any other, at the
+ *                     price of a blind retry by the agent.
  *   heldStore         the mandates and principal proofs already verified, by digest (see memoryHeldStore). Pass a shared
  *                     one to every verifier of one relying party, or an agent sending by digest is refused by the others.
  *   operatorCache     a Map of the operator bundles already verified, by digest. Pass the same Map to every verifier of
@@ -163,7 +175,7 @@ export function createVerifier(options) {
   const {
     origin, trustAnchors = [], minAnchors = 1, principalIssuers = [], policy = {}, classify,
     isRevoked = async () => false, identity = null, receiptOnRefuse = false, statelessL1 = false, webBotAuth = null,
-    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(), operatorCache = new Map(), heldStore = memoryHeldStore(),
+    nonceStore = memoryNonceStore(), mandateStore = memoryMandateStore(), operatorCache = new Map(), heldStore = memoryHeldStore(), inlineHint = true,
     now: clock = () => Math.floor(Date.now() / 1000), resolve = resolveDid,
   } = options;
   if (!/^https?:\/\/[^/\s]+$/.test(origin ?? '')) throw new Error('origin must be scheme://host[:port] without a path');
@@ -248,7 +260,7 @@ export function createVerifier(options) {
     let bundle = m.operator;
     if (!bundle) {
       bundle = operators.get(m.operatorDigest.toString('hex'));
-      if (!bundle) refuse('operator-unknown', 'send the operator attestation inline once');
+      if (!bundle) refuse('operator-unknown', 'send the operator attestation inline once', ['operator']);
     }
     ctx.operator = operatorOf(bundle, m.agentId, jkt, now);
     if (m.operator) { if (operators.size >= 10000) operators.clear(); operators.set(sha256(bundle).toString('hex'), bundle); }
@@ -272,11 +284,13 @@ export function createVerifier(options) {
     const heldValue = async (kind, digest) => {
       if (digest.length !== 32) refuse('malformed', `the ${kind} digest is not a SHA-256 digest`);
       const text = await heldStore.get(kind, digest.toString('hex'), now);
-      if (!isStr(text) || !sha256(text).equals(digest)) refuse(`${kind}-unknown`, `send the ${kind} inline once`);
-      return text;
+      return isStr(text) && sha256(text).equals(digest) ? text : null;
     };
     const mandateText = m.mandate ?? await heldValue('mandate', m.mandateDigest);
     const principalText = m.principal ?? await heldValue('principal', m.principalDigest);
+    // Both are looked up before refusing, so that the hint names every member to resend and one retry is enough.
+    const unknown = [...(mandateText == null ? ['mandate'] : []), ...(principalText == null ? ['principal'] : [])];
+    if (unknown.length) refuse(`${unknown[0]}-unknown`, `send inline once: ${unknown.join(', ')}`, unknown);
     const chain = mandateChain(mandateText, now), mandate = chain.at(-1);
     if (mandate.sub !== m.agentId) refuse('mandate-invalid', 'mandate names another agent');
     if (mandate.cnf.jkt !== jkt) refuse('mandate-invalid', 'mandate is bound to another key');
@@ -435,6 +449,8 @@ export function createVerifier(options) {
     // `agent` and `operator` are what the request CLAIMS. `identified` says the claim was verified (signature and operator
     // attestation), and stays true when the request is refused afterwards, for example for a revoked agent or a bad mandate.
     result.identified = ctx.identified === true;
+    // Unlike `reason`, this may be relayed to the agent: it names what to send inline, not which verification failed.
+    result.inline = inlineHint && refusal?.inline?.length ? [...refusal.inline] : null;
     if (refusal) { result.level = 0; result.reason = refusal.code; result.detail = refusal.message; }
     else if (!rule || !isInt(rule.minLevel)) result.reason = 'no-policy';
     else if (ctx.level < rule.minLevel) { result.reason = 'insufficient-level'; result.required = rule.minLevel; }
@@ -495,7 +511,8 @@ export function createVerifier(options) {
       if ('agent-trust' in headers) { ctx.via = 'atl'; await checkHttp(request, headers, body, now, {}, ctx, true); }
       else if (webBotAuth && 'signature-agent' in headers) await checkWebBotAuth(request, headers, body, now, ctx);
     } catch (e) { if (!(e instanceof Refusal)) throw e; refusal = e; }
-    return { decision: refusal ? 'refuse' : 'pass', level: refusal ? 0 : ctx.level, reason: refusal?.code ?? null, claimed: ctx.claimed, identified: ctx.identified === true, agent: ctx.agent ?? null, operator: ctx.operator ?? null, via: ctx.via ?? null };
+    // The hint is present only when there is one: the shape of an edge result is otherwise what it was in Draft 0.4.
+    return { ...(inlineHint && refusal?.inline?.length ? { inline: [...refusal.inline] } : {}), decision: refusal ? 'refuse' : 'pass', level: refusal ? 0 : ctx.level, reason: refusal?.code ?? null, claimed: ctx.claimed, identified: ctx.identified === true, agent: ctx.agent ?? null, operator: ctx.operator ?? null, via: ctx.via ?? null };
   }
 
   /**
@@ -543,7 +560,7 @@ export function middleware(verifier, { onConfirm, maxBody = 1 << 20 } = {}) {
       if (result.receipt) res.setHeader('Agent-Trust-Receipt', `"${result.receipt}"`);
       if (result.decision === 'refuse') {
         // 8.2: say which level is required; do not say which verification failed.
-        return send(403, { error: 'refused' }, result.required != null ? { 'Agent-Trust-Required': `level=${result.required}` } : {});
+        return send(403, { error: 'refused' }, { ...(result.required != null ? { 'Agent-Trust-Required': `level=${result.required}` } : {}), ...(result.inline ? { [INLINE_HEADER]: result.inline.join(', ') } : {}) });
       }
       req.atl = result; req.rawBody = body;
       // What the application calls when it knows the action did not take place: the mandate's spend is given back.
@@ -600,5 +617,5 @@ export const OUTCOMES = Object.freeze({
 });
 export const releasesOn = (outcome) => { if (!(outcome in OUTCOMES)) throw new Error('unknown outcome: ' + outcome); return OUTCOMES[outcome]; };
 export function mcpRefusal(id, result) {
-  return { jsonrpc: '2.0', id: id ?? null, error: { code: MCP_REFUSED, message: result.decision === 'confirm' ? 'confirmation-required' : 'refused', ...(result.required != null ? { data: { requiredLevel: result.required } } : {}) } };
+  return { jsonrpc: '2.0', id: id ?? null, error: { code: MCP_REFUSED, message: result.decision === 'confirm' ? 'confirmation-required' : 'refused', ...(result.required != null || result.inline ? { data: { ...(result.required != null ? { requiredLevel: result.required } : {}), ...(result.inline ? { inline: result.inline } : {}) } } : {}) } };
 }

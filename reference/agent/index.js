@@ -113,6 +113,30 @@ export function createAgent({ identity, operator }) {
 /** Reads the receipt that an MCP server returned in result._meta.agentTrustReceipt. */
 export const receiptFromToolResult = (response) => response?.result?._meta?.agentTrustReceipt ?? null;
 
+/**
+ * Reads the hint a relying party gives when it refused a request because it does not hold a value sent by digest
+ * (proposed for Draft 0.5): the members to send inline, among 'operator', 'mandate' and 'principal', or null.
+ * Pass the response headers of an HTTP request, or the JSON-RPC response of a tool call. Anything that is not exactly
+ * a list of those three names is ignored: the hint comes from the other side and decides nothing but what to resend.
+ */
+export function inlineFromResponse(response) {
+  const known = ['operator', 'mandate', 'principal'];
+  let names;
+  if (response && typeof response === 'object' && response.error && typeof response.error === 'object') names = response.error.data?.inline;
+  else { const v = normalizeHeaders(typeof response?.entries === 'function' ? Object.fromEntries(response.entries()) : response ?? {})['agent-trust-inline']; names = typeof v === 'string' ? v.split(',').map((x) => x.trim()) : null; }
+  if (!Array.isArray(names) || names.length === 0 || names.length > known.length || !names.every((x) => known.includes(x)) || new Set(names).size !== names.length) return null;
+  return names;
+}
+
+/**
+ * The signing options for the one retry after such a refusal: the same options, with the members the relying party
+ * asked for sent inline. With no hint (null), everything is sent inline: the blind retry of clause 6.2.
+ */
+export function withInline(options = {}, inline = null) {
+  const all = inline == null;
+  return { ...options, ...(all || inline.includes('operator') ? { operatorByDigest: false } : {}), ...(all || inline.includes('mandate') ? { mandateByDigest: false } : {}), ...(all || inline.includes('principal') ? { principalByDigest: false } : {}) };
+}
+
 /** Reads the receipt returned by a relying party. Its SHA-256 goes in `provenance` of the next request (5.5, 8.3). */
 export function receiptFromResponse(headers) {
   const v = normalizeHeaders(headers)['agent-trust-receipt'];

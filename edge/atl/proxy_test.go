@@ -83,3 +83,56 @@ func TestProxy(t *testing.T) {
 		t.Errorf("well-known: %d %s", res.StatusCode, b)
 	}
 }
+
+// The edge says which member to send inline when it refuses a request for an operator digest it does not hold, in a
+// response field and nowhere else; a relying party that declines to say it answers as for any refusal.
+func TestProxyInlineHint(t *testing.T) {
+	f := loadVectors(t)
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(299) }))
+	defer up.Close()
+	u, _ := url.Parse(up.URL)
+	var byDigest, forged *http.Request
+	for _, vec := range f.Vectors {
+		make := func() *http.Request {
+			req, _ := http.NewRequest(vec.Request.Method, vec.Request.URL, nil)
+			for k, val := range vec.Request.Headers {
+				req.Header.Set(k, val)
+			}
+			return req
+		}
+		if strings.Contains(vec.Request.Headers["agent-trust"], "operator-digest=") && vec.Request.Body == nil && byDigest == nil {
+			byDigest = make()
+		}
+		if vec.ExpectEdge.Reason != nil && *vec.ExpectEdge.Reason == "bad-signature" && vec.Request.Body == nil && forged == nil {
+			forged = make()
+		}
+	}
+	if byDigest == nil || forged == nil {
+		t.Fatal("control: the vectors hold no request by operator digest, or no forged one")
+	}
+	ask := func(cfg Config, req *http.Request) (*http.Response, string) {
+		v, _ := NewVerifier(cfg)
+		edge := httptest.NewServer(NewProxy(v, ProxyConfig{Upstream: u}))
+		defer edge.Close()
+		out, _ := http.NewRequest(req.Method, edge.URL+req.URL.RequestURI(), nil)
+		out.Header = req.Header.Clone()
+		res, err := http.DefaultClient.Do(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		return res, strings.TrimSpace(string(b))
+	}
+	cfg := configFromVectors(t, f)
+	res, body := ask(cfg, byDigest)
+	if res.StatusCode != http.StatusForbidden || res.Header.Get(InlineHeader) != "operator" || body != `{"error":"refused"}` {
+		t.Fatalf("operator digest not held: %d, %s %q, body %s", res.StatusCode, InlineHeader, res.Header.Get(InlineHeader), body)
+	}
+	if res, _ := ask(cfg, forged); res.StatusCode != http.StatusForbidden || res.Header.Get(InlineHeader) != "" {
+		t.Fatalf("a forged request got a hint: %q", res.Header.Get(InlineHeader))
+	}
+	cfg.NoInlineHint = true
+	if res, body := ask(cfg, byDigest); res.StatusCode != http.StatusForbidden || res.Header.Get(InlineHeader) != "" || body != `{"error":"refused"}` {
+		t.Fatalf("a relying party that declines to hint: %q, body %s", res.Header.Get(InlineHeader), body)
+	}
+}

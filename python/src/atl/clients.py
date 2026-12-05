@@ -7,10 +7,13 @@
 
 For a level 2 action, pass the mandate for that site:
     client.post(url, json=..., auth=ATLAuth(agent, level=2, intent="book", mandate=m, principal=p))
+
+With operator_by_digest, mandate_by_digest or principal_by_digest, a request the site refuses is sent once more with
+the members the site asks for inline (or all of them, if it does not say).
 """
 from __future__ import annotations
 
-from .agent import Agent
+from .agent import Agent, inline_from_headers, with_inline
 
 try:
     import httpx
@@ -25,12 +28,22 @@ if httpx is not None:
         def __init__(self, agent: Agent, **options):
             self.agent, self.options = agent, options
 
-        def auth_flow(self, request):
-            signed = self.agent.sign_request(request.method, str(request.url), {}, request.content or None, **self.options)
+        def _sign(self, request, options):
+            signed = self.agent.sign_request(request.method, str(request.url), {}, request.content or None, **options)
             for name in ("agent-trust", "signature-input", "signature", "content-digest", "idempotency-key"):
                 if name in signed:
                     request.headers[name] = signed[name]
-            yield request
+
+        def auth_flow(self, request):
+            self._sign(request, self.options)
+            response = yield request
+            # Sent by digest and refused: the relying party may not hold the values. Send once more, with the members it
+            # asks for inline, or with all of them when it does not say. One retry, never more: a refusal for another
+            # cause stays a refusal.
+            by_digest = any(self.options.get(m + "_by_digest") for m in ("operator", "mandate", "principal"))
+            if by_digest and response.status_code == 403:
+                self._sign(request, with_inline(self.options, inline_from_headers(response.headers)))
+                yield request
 else:  # pragma: no cover
     class ATLAuth:  # type: ignore[no-redef]
         def __init__(self, *a, **k):

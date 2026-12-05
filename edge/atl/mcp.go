@@ -153,6 +153,9 @@ type Decision struct {
 	Receipt    string         `json:"receipt,omitempty"`
 	Limits     map[string]any `json:"limits,omitempty"`
 	Detail     string         `json:"detail,omitempty"`
+	// Inline: the members to send inline, when the refusal is for a digest this relying party does not hold. Unlike
+	// Reason it may be relayed to the agent: it names what to resend, not which verification failed.
+	Inline []string `json:"inline,omitempty"`
 	// spent is what accepting the call consumed, kept so that it can be given back if the action is known not to have
 	// taken place (ToolVerifier.Release). Nil when nothing was spent.
 	spent *spending
@@ -486,6 +489,9 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 			if bundle, err = t.heldFor(HeldOperator, m.opDigest, now); err != nil {
 				return err
 			}
+			if bundle == "" {
+				return refuseInline("operator-unknown", "send the operator attestation inline once", HeldOperator)
+			}
 		}
 	}
 	op, err := t.operatorOf(bundle, m.agentID, jkt, now)
@@ -531,15 +537,26 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 	// By digest (proposed for Draft 0.5): the value this relying party already holds. It is then verified below exactly
 	// as if it had arrived inline.
 	mandateText, principalText := m.mandate, m.principal
+	// Both are looked up before refusing, so that the hint names every member to resend and one retry is enough.
+	var unknown []string
 	if mandateText == "" {
 		if mandateText, err = t.heldFor(HeldMandate, m.mandateDigest, now); err != nil {
 			return err
+		}
+		if mandateText == "" {
+			unknown = append(unknown, HeldMandate)
 		}
 	}
 	if principalText == "" {
 		if principalText, err = t.heldFor(HeldPrincipal, m.principalDigest, now); err != nil {
 			return err
 		}
+		if principalText == "" {
+			unknown = append(unknown, HeldPrincipal)
+		}
+	}
+	if len(unknown) > 0 {
+		return refuseInline(unknown[0]+"-unknown", "send inline once: "+strings.Join(unknown, ", "), unknown...)
 	}
 	chain, err := t.mandateChain(mandateText, now, 0)
 	if err != nil {
@@ -803,6 +820,9 @@ func (t *ToolVerifier) decide(ctx *toolCtx, action Action, err error, now int64)
 			rf = &refusal{code: "malformed", detail: err.Error()}
 		}
 		d.Level, d.Reason, d.Detail = 0, rf.code, rf.detail
+		if !t.cfg.NoInlineHint {
+			d.Inline = rf.inline
+		}
 	case !ok || rule.MinLevel == nil:
 		d.Reason = "no-policy"
 	case ctx.level < *rule.MinLevel:
@@ -860,8 +880,15 @@ func MCPRefusal(id any, d Decision) map[string]any {
 	if d.Decision == "confirm" {
 		e["message"] = "confirmation-required"
 	}
+	data := map[string]any{}
 	if d.Required != nil {
-		e["data"] = map[string]any{"requiredLevel": *d.Required}
+		data["requiredLevel"] = *d.Required
+	}
+	if len(d.Inline) > 0 {
+		data["inline"] = d.Inline
+	}
+	if len(data) > 0 {
+		e["data"] = data
 	}
 	return map[string]any{"jsonrpc": "2.0", "id": id, "error": e}
 }

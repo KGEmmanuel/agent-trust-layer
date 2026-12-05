@@ -86,7 +86,11 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-unknown"
+            "reason": "mandate-unknown",
+            "inline": [
+              "mandate",
+              "principal"
+            ]
           }
         },
         {
@@ -129,7 +133,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -172,7 +177,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -215,7 +221,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         }
       ]
@@ -265,7 +272,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -308,7 +316,10 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "principal-unknown"
+            "reason": "principal-unknown",
+            "inline": [
+              "principal"
+            ]
           }
         }
       ]
@@ -358,7 +369,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -401,7 +413,8 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-exhausted"
+            "reason": "mandate-exhausted",
+            "inline": null
           }
         }
       ]
@@ -451,7 +464,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -494,7 +508,8 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-invalid"
+            "reason": "mandate-invalid",
+            "inline": null
           }
         }
       ]
@@ -544,7 +559,8 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "wrong-audience"
+            "reason": "wrong-audience",
+            "inline": null
           }
         },
         {
@@ -587,7 +603,11 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-unknown"
+            "reason": "mandate-unknown",
+            "inline": [
+              "mandate",
+              "principal"
+            ]
           }
         }
       ]
@@ -638,7 +658,8 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "malformed"
+            "reason": "malformed",
+            "inline": null
           }
         }
       ]
@@ -688,7 +709,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -731,7 +753,8 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-exhausted"
+            "reason": "mandate-exhausted",
+            "inline": null
           }
         }
       ]
@@ -799,7 +822,11 @@
           "expect": {
             "decision": "refuse",
             "level": 0,
-            "reason": "mandate-unknown"
+            "reason": "mandate-unknown",
+            "inline": [
+              "mandate",
+              "principal"
+            ]
           }
         },
         {
@@ -860,7 +887,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         },
         {
@@ -921,7 +949,8 @@
           "expect": {
             "decision": "accept",
             "level": 2,
-            "reason": null
+            "reason": null,
+            "inline": null
           }
         }
       ]

@@ -43,6 +43,9 @@ type Config struct {
 	// RevocationFresh says whether the revocation list held is within its stated lifetime (5.2). When it returns false,
 	// requests at L2 and above are refused. Nil: the list is static configuration, always current.
 	RevocationFresh func(now int64) bool
+	// NoInlineHint keeps the relying party from saying, in a refusal caused by a digest it does not hold, which members
+	// to send inline. Such a refusal then looks like any other, at the price of a blind retry by the agent.
+	NoInlineHint bool
 }
 
 // NonceStore records the nonces already accepted, until the signature that carried them expires (6.4). Add returns false
@@ -91,6 +94,8 @@ type Result struct {
 	Agent      string `json:"agent,omitempty"`
 	Operator   string `json:"operator,omitempty"`
 	Via        string `json:"via,omitempty"`
+	// Inline: the members to send inline, when the refusal is for a digest this relying party does not hold.
+	Inline []string `json:"inline,omitempty"`
 }
 
 // Verifier performs steps 1 to 5 of clause 8.1. It opens no network connection. Build one and keep it: it remembers
@@ -128,10 +133,23 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 	return &Verifier{cfg: cfg, anchors: anchors, operators: map[string]string{}}, nil
 }
 
-type refusal struct{ code, detail string }
+// inline names the members designated by digest that this relying party does not hold: see InlineHeader.
+type refusal struct {
+	code, detail string
+	inline       []string
+}
 
 func (r *refusal) Error() string { return r.code + ": " + r.detail }
-func refuse(code, detail string) error { return &refusal{code, detail} }
+func refuse(code, detail string) error { return &refusal{code: code, detail: detail} }
+func refuseInline(code, detail string, inline ...string) error {
+	return &refusal{code: code, detail: detail, inline: inline}
+}
+
+// InlineHeader is the response field in which a relying party may say, when it refuses a request because it does not
+// hold a value designated by digest, which members to send inline: a list among "operator", "mandate" and "principal"
+// (proposed for Draft 0.5, spec/proposals/0.5-by-digest.md). Over MCP the same list is `inline` in the data of the
+// JSON-RPC error. It says what the relying party holds, and nothing about the request.
+const InlineHeader = "Agent-Trust-Inline"
 
 // LearnOperator makes an operator bundle known in advance, so that agents may send its digest from their first request.
 func (v *Verifier) LearnOperator(bundle string) {
@@ -170,6 +188,9 @@ func (v *Verifier) Verify(r Request) Result {
 			rf = &refusal{code: "malformed", detail: err.Error()}
 		}
 		res.Decision, res.Level, res.Reason = "refuse", 0, rf.code
+		if !v.cfg.NoInlineHint {
+			res.Inline = rf.inline
+		}
 		return res
 	}
 	res.Decision = "pass"
@@ -444,7 +465,7 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 		operator = v.operators[hex.EncodeToString(opDigest)]
 		v.mu.Unlock()
 		if operator == "" {
-			return refuse("operator-unknown", "send the operator attestation inline once")
+			return refuseInline("operator-unknown", "send the operator attestation inline once", HeldOperator)
 		}
 	}
 	op, err := v.operatorOf(operator, agentID, Thumbprint(key), now)
