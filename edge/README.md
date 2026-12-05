@@ -134,7 +134,7 @@ ATL_EDGE_CONFIG=atl-edge.json ATL_EDGE_RECEIPT_SEED=<32 octets, base64url> ./atl
 
 Without a configuration file, `atl-edge` runs as before: steps 1 to 5, with the environment variables of "Run".
 
-**Live demonstration**: https://edge-bank-production.up.railway.app, in front of a demonstration bank (no money moves). `GET /.well-known/atl-edge` and `GET /.well-known/atl-policy` describe it; `GET /api/accounts/ACCT-0001-DEMO/balance` needs level 1, `POST /api/accounts/ACCT-0001-DEMO/transfers` with `{"amount": <cents>, "currency": "USD", "to": "<payee>"}` needs level 2. The bank refuses a transfer above its balance itself, with `Atl-Action: not-performed`, and the spend comes back. Its receipts are appended to the public ledger of the ATL Gateway.
+**Live demonstration**: https://edge-bank-atl.cognitagrc.io, in front of a demonstration bank (no money moves). `GET /.well-known/atl-edge` and `GET /.well-known/atl-policy` describe it; `GET /api/accounts/ACCT-0001-DEMO/balance` needs level 1, `POST /api/accounts/ACCT-0001-DEMO/transfers` with `{"amount": <cents>, "currency": "USD", "to": "<payee>"}` needs level 2. The bank refuses a transfer above its balance itself, with `Atl-Action: not-performed`, and the spend comes back. Its receipts are appended to the public ledger of the ATL Gateway.
 
 Checked end to end by `node ../interop/edge_full_e2e.mjs`: it builds the binary, starts it in full mode in front of a small application that knows nothing of ATL, and drives it with the Python agent library over real HTTP. That covers acceptance with a signed receipt, a refusal by the application and the spend given back, a budget, a payee not named, by digest with the hint and one retry, level 1, forged edge headers, and the policy (12 checks).
 
