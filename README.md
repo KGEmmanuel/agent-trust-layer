@@ -48,7 +48,7 @@ Set `CHROME_PATH` if Chrome is not at the default Windows location.
 | `reference/verifier/` | Relying-party verifier and middleware (Node.js) | L0 to L2, experimental |
 | `reference/agent/` | Agent-side signing library (Node.js), HTTP and MCP tool calls | L0 to L2, experimental |
 | `python/` | Agent-side library in Python: HTTP (with `httpx`) and MCP tool calls | L0 to L2, experimental; not on PyPI |
-| `edge/` | In Go: an edge verifier for sites (steps 1 to 5 of clause 8.1) and an MCP guard that verifies tool calls in full (steps 1 to 10) in front of any MCP server | Edge L0 and L1; guard L0 to L2; experimental |
+| `edge/` | In Go: an edge verifier for sites (steps 1 to 5 of clause 8.1), an MCP guard that verifies tool calls in full (steps 1 to 10) in front of any MCP server, and a library that verifies HTTP requests in full inside a Go application | Edge L0 and L1; guard and library L0 to L2; experimental |
 | `test-vectors/` | 45 HTTP requests, 15 MCP tool calls and 11 canonical-JSON cases, with the expected results | Generated |
 | `interop/` | Checks that the three implementations accept each other's output | Run by hand |
 

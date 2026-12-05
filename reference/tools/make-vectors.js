@@ -318,7 +318,7 @@ export function buildByDigestVectors() {
   const all = { operatorByDigest: true, mandateByDigest: true, principalByDigest: true };
   let n = 0;
   const call = (mandate, o = {}, agent = s.agent) => agent.signToolCall({ server: SERVER, name: 'book_hotel_room', arguments: args, id: 'dig-' + (++n) }, { level: 2, intent: 'book', mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + n, ...o });
-  const http = (mandate, o = {}) => { const r = s.agent.signRequest({ method: 'POST', url: ORIGIN + '/reservations', body: JSON.stringify({ amount: 18000, currency: 'EUR' }) }, { level: 2, intent: { verb: 'book' }, mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + (++n), ...o }); return { method: r.method, url: r.url, headers: r.headers, body: r.body }; };
+  const http = (mandate, o = {}) => { const r = s.agent.signRequest({ method: 'POST', url: ORIGIN + '/reservations', body: JSON.stringify({ amount: 18000, currency: 'EUR' }) }, { level: 2, intent: { verb: 'book' }, mandate, principal: s.proof(), now: NOW, nonce: 'dig-' + (++n), ...o }); return { method: r.method, url: r.url, headers: r.headers, body: Buffer.from(r.body).toString('utf8') }; };
   const step = (about, what, expect, action = book) => ({ about, ...('jsonrpc' in what ? { message: what } : { request: what }), action, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null, inline: expect.inline ?? null } });
   // `inline`: the members the relying party says to send inline, when the refusal is for a digest it does not hold.
   const accept = { decision: 'accept' }, refuse = (reason, inline = null) => ({ decision: 'refuse', reason, inline });

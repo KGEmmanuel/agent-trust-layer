@@ -17,7 +17,8 @@
 //	PORT                    listening port (default 8080)
 //
 // For tests across implementations: atl-edge verify-json <file> reads {"now", "relyingParty", "requests": [...]} and
-// prints one result per request.
+// prints one result per request. atl-edge verify-full-json <file> does the same with the full verification (steps 1 to
+// 10) a Go application performs behind the edge, each request coming with the action the relying party says it does.
 package main
 
 import (
@@ -111,7 +112,77 @@ func verifyJSON(path string) {
 	_ = json.NewEncoder(os.Stdout).Encode(out)
 }
 
+// verifyFullJSON verifies a list of HTTP requests in full (steps 1 to 10), with ONE verifier for all of them, so that
+// what it remembers (operator bundles, held values, spent mandates) is exercised. Each request comes with the action the
+// relying party says it does. Receipts are signed with a fixed key: this is a test command.
+func verifyFullJSON(path string) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var in struct {
+		Now          int64 `json:"now"`
+		RelyingParty struct {
+			Origin           string              `json:"origin"`
+			TrustAnchors     []string            `json:"trustAnchors"`
+			PrincipalIssuers []string            `json:"principalIssuers"`
+			Policy           map[string]atl.Rule `json:"policy"`
+			WebBotAuthKeys   json.RawMessage     `json:"webBotAuthKeys"`
+		} `json:"relyingParty"`
+		Requests []struct {
+			Name    string            `json:"name"`
+			Method  string            `json:"method"`
+			URL     string            `json:"url"`
+			Headers map[string]string `json:"headers"`
+			Body    *string           `json:"body"`
+			Action  struct {
+				Intent   string `json:"intent"`
+				Amount   *int64 `json:"amount"`
+				Currency string `json:"currency"`
+				Payee    string `json:"payee"`
+			} `json:"action"`
+		} `json:"requests"`
+	}
+	if err := json.Unmarshal(raw, &in); err != nil {
+		log.Fatal(err)
+	}
+	rp := in.RelyingParty
+	keys, err := wbaKeys(string(rp.WebBotAuthKeys))
+	if err != nil && len(rp.WebBotAuthKeys) > 0 {
+		log.Fatal(err)
+	}
+	var current atl.Action
+	v, err := atl.NewToolVerifier(atl.ToolConfig{
+		Config:           atl.Config{Origin: rp.Origin, TrustAnchors: rp.TrustAnchors, WBAKeys: keys, Now: func() int64 { return in.Now }},
+		PrincipalIssuers: rp.PrincipalIssuers,
+		Policy:           rp.Policy,
+		ClassifyRequest:  func(atl.Request) atl.Action { return current },
+		ReceiptSeed:      []byte("atl-interop-test-receipt-key-32!"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	out := map[string]atl.Decision{}
+	for _, r := range in.Requests {
+		current = atl.Action{Intent: r.Action.Intent, Amount: r.Action.Amount, Currency: r.Action.Currency, Payee: r.Action.Payee}
+		h := map[string]string{}
+		for k, val := range r.Headers {
+			h[strings.ToLower(k)] = val
+		}
+		var body []byte
+		if r.Body != nil {
+			body = []byte(*r.Body)
+		}
+		out[r.Name] = v.VerifyRequest(atl.Request{Method: r.Method, URL: r.URL, Headers: h, Body: body})
+	}
+	_ = json.NewEncoder(os.Stdout).Encode(out)
+}
+
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "verify-full-json" {
+		verifyFullJSON(os.Args[2])
+		return
+	}
 	if len(os.Args) == 3 && os.Args[1] == "verify-json" {
 		verifyJSON(os.Args[2])
 		return

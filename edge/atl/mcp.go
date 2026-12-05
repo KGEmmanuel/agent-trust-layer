@@ -132,7 +132,10 @@ type ToolConfig struct {
 	Config                                                    // origin, trust anchors, revocation, clock
 	PrincipalIssuers []string                                 // DIDs of the services whose principal proofs are accepted
 	Policy           map[string]Rule                          // by intent, "*" as fallback (7.2)
-	Classify         func(tool string, args map[string]any) Action // required (5.4 b)
+	Classify         func(tool string, args map[string]any) Action // how the relying party qualifies a tool call (5.4 b)
+	// ClassifyRequest is how the relying party qualifies an HTTP request (5.4 b), for VerifyRequest. One of Classify and
+	// ClassifyRequest is required; a binding whose function is absent refuses everything.
+	ClassifyRequest func(r Request) Action
 	ReceiptSeed      []byte                                   // 32 octets: the key that signs receipts (8.3); none, no receipts
 	ReceiptOnRefuse  bool                                     // also receipt refusals (default false: an exhaustion vector)
 	Mandates         MandateStore                             // default: in memory
@@ -174,8 +177,8 @@ type ToolVerifier struct {
 
 // NewToolVerifier checks the configuration and returns a verifier.
 func NewToolVerifier(tc ToolConfig) (*ToolVerifier, error) {
-	if tc.Classify == nil {
-		return nil, errors.New("classify is required: the relying party qualifies each tool itself (5.4 b)")
+	if tc.Classify == nil && tc.ClassifyRequest == nil {
+		return nil, errors.New("classify is required: the relying party qualifies each action itself (5.4 b)")
 	}
 	v, err := NewVerifier(tc.Config)
 	if err != nil {
@@ -317,6 +320,10 @@ func (t *ToolVerifier) VerifyToolCall(message any) Decision {
 		}
 		if args == nil {
 			args = map[string]any{}
+		}
+		if t.tc.Classify == nil {
+			// Without it the action would have no intent, and the fallback rule of the policy would decide for every call.
+			return refuse("no-policy", "Classify is not configured")
 		}
 		action = t.tc.Classify(name, args)
 		return t.checkMCP(msg, params, name, rawArgs, hasArgs, now, action, ctx)

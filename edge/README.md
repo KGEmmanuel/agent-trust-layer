@@ -5,6 +5,8 @@ Two Agent Trust Layer verifiers that run as reverse proxies, Go standard library
 - **atl-edge**, in front of a site: steps 1 to 5 of clause 8.1, for HTTP (Annex F of draft ATL-0001/D0.4);
 - **atl-mcp-guard**, in front of an MCP server: all ten steps, for tool calls (Annex G). See its section below.
 
+The package `atl` they are built on also verifies HTTP requests in full, all ten steps, inside a Go application: see "Full verification of HTTP requests in a Go application".
+
 **Experimental, not for production use.** It agrees with the JavaScript reference on every published vector, its checks are each proven by a test that fails without them, and it accepts what the Python library signs (`../interop/run.mjs`). No one outside the project has reviewed it.
 
 ## What it does, and what it leaves to the application
@@ -100,6 +102,36 @@ What it does not do yet:
 - **No confirmation channel.** A policy with `confirm` answers `confirmation-required` and does not call the server: asking the person through a channel the agent does not control is not built.
 - **A batch that contains a tool call is refused**, so that each call keeps its own decision and receipt.
 - **Levels L3 and L4** are not implemented; a call claiming them is evaluated at level 2 at most.
+
+## Full verification of HTTP requests in a Go application
+
+The edge stops at step 5. A relying party written in Go performs the other five itself, with the same package: `ToolVerifier.VerifyRequest` runs **all ten steps** on an HTTP request (mandate and its derivation chain, principal proof, intent, limits and payees, policy, consumption, receipt), and `ToolVerifier.Handler` is the middleware that does it in front of an `http.Handler`. Steps 1 to 3 are the edge's own code and steps 4 to 10 are the guard's: one policy, one mandate store and one store of held values serve the HTTP requests and the tool calls of a relying party.
+
+```go
+v, err := atl.NewToolVerifier(atl.ToolConfig{
+	Config:           atl.Config{Origin: "https://shop.example", TrustAnchors: anchors},
+	PrincipalIssuers: issuers,
+	Policy:           map[string]atl.Rule{"search": {MinLevel: one}, "book": {MinLevel: two}},
+	// The relying party says what a request does (clause 5.4 b). Never take it from what the agent declares.
+	ClassifyRequest: func(r atl.Request) atl.Action {
+		if r.Method == "POST" && r.URL == "/reservations" {
+			return atl.Action{Intent: "book", Amount: amountOf(r.Body), Currency: "EUR"}
+		}
+		return atl.Action{Intent: "search"}
+	},
+	ReceiptSeed: seed, // 32 octets, from a secret store
+})
+http.ListenAndServe(":8080", v.Handler(app, atl.HandlerConfig{}))
+```
+
+- An accepted request reaches the application with the decision and the body: `atl.AcceptedFrom(r)`. When the application knows it did not carry the action out, it calls `Release()` on it and the mandate's spend is given back, once.
+- A refusal is answered `403 {"error":"refused"}`, with `Agent-Trust-Required: level=N` when the level is the cause and `Agent-Trust-Inline` when a value sent by digest is not held. It never says which verification failed.
+- A `confirm` decision is handed to `HandlerConfig.OnConfirm`; without one the answer is `202`, nothing runs and the spend is given back (`Agent-Trust-Released: ?1`).
+- The receipt, for level 2 and above, is in the response field `Agent-Trust-Receipt`. The policy is published at `/.well-known/atl-policy`.
+- A verifier built with `Classify` only (tools) refuses every HTTP request, and one built with `ClassifyRequest` only refuses every tool call: a binding nobody qualified is never served by the fallback rule of the policy.
+- Use `RedisStore` for `Nonces`, `Mandates` and `Held` when several processes serve one relying party, as for the guard.
+
+It gives the JavaScript reference's decision, level, reason and required level on each of the 54 published HTTP vectors and on the by-digest sequence (`atl/http_test.go`); on the requests the Python library signs, it agrees with the reference, and their receipts name the same request, decision, level and provenance (`../interop/run.mjs`). Eighteen of its rules were each removed in turn, and each time a test failed. There is no command for it: it is a library, because only the application knows what a request does.
 
 ## Known gaps
 

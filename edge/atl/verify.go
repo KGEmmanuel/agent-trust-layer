@@ -139,7 +139,7 @@ type refusal struct {
 	inline       []string
 }
 
-func (r *refusal) Error() string { return r.code + ": " + r.detail }
+func (r *refusal) Error() string       { return r.code + ": " + r.detail }
 func refuse(code, detail string) error { return &refusal{code: code, detail: detail} }
 func refuseInline(code, detail string, inline ...string) error {
 	return &refusal{code: code, detail: detail, inline: inline}
@@ -341,8 +341,20 @@ func (v *Verifier) checkSignature(r Request, s *sigInput, key ed25519.PublicKey)
 	return nil
 }
 
-func (v *Verifier) checkATL(r Request, res *Result) error {
-	now := v.cfg.Now()
+// httpChecked is what steps 1 to 3 establish for a request that carries the Agent-Trust field (6.1 to 6.4): its members,
+// the thumbprint of the key that signed, and the digest a receipt will name. claimed and agent are set as soon as the
+// members are well formed, so that a refusal at a later step still says who claimed what.
+type httpChecked struct {
+	m             members
+	jkt           string
+	claimed       int
+	agent         string
+	requestDigest string
+}
+
+// stepsOneToThree parses the Agent-Trust field and verifies the freshness and the signature of the request. The edge
+// (Verifier.Verify) and the full verification (ToolVerifier.VerifyRequest) both start here.
+func (v *Verifier) stepsOneToThree(r Request, now int64, c *httpChecked) error {
 	// Step 1 — syntax, size and version (6.1, 6.2)
 	if len(r.Headers["agent-trust"]) > maxHeader {
 		return refuse("too-large", "")
@@ -382,6 +394,9 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 			}
 		case "bytes":
 			if b, ok := m.Value.([]byte); ok {
+				if b == nil {
+					b = []byte{}
+				}
 				return b, nil
 			}
 		case "token":
@@ -392,7 +407,7 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 		return nil, bad
 	}
 	vals := map[string]any{}
-	for _, f := range [][2]string{{"atl-version", "string"}, {"agent-id", "string"}, {"trust-level", "int"}, {"operator", "string"}, {"operator-digest", "bytes"}, {"principal", "string"}, {"mandate", "string"}, {"intent", "token"}, {"provenance", "byteslist"}} {
+	for _, f := range [][2]string{{"atl-version", "string"}, {"agent-id", "string"}, {"trust-level", "int"}, {"operator", "string"}, {"operator-digest", "bytes"}, {"principal", "string"}, {"mandate", "string"}, {"intent", "token"}, {"principal-digest", "bytes"}, {"mandate-digest", "bytes"}, {"provenance", "byteslist"}} {
 		x, err := get(f[0], f[1])
 		if err != nil {
 			return err
@@ -401,37 +416,61 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 			vals[f[0]] = x
 		}
 	}
-	version, _ := vals["atl-version"].(string)
-	agentID, _ := vals["agent-id"].(string)
+	m := &c.m
+	m.version, _ = vals["atl-version"].(string)
+	m.agentID, _ = vals["agent-id"].(string)
 	level, hasLevel := vals["trust-level"].(int64)
-	operator, hasOp := vals["operator"].(string)
-	opDigest, hasDigest := vals["operator-digest"].([]byte)
-	if version == "" || agentID == "" || !hasLevel || hasOp == hasDigest {
+	var hasOp, hasDigest bool
+	m.operator, hasOp = vals["operator"].(string)
+	m.opDigest, hasDigest = vals["operator-digest"].([]byte)
+	m.principal, _ = vals["principal"].(string)
+	m.mandate, _ = vals["mandate"].(string)
+	m.principalDigest, _ = vals["principal-digest"].([]byte)
+	m.mandateDigest, _ = vals["mandate-digest"].([]byte)
+	m.intent, m.hasIntent = vals["intent"].(string)
+	if items, ok := vals["provenance"].([]Item); ok {
+		for _, it := range items {
+			m.provenance = append(m.provenance, base64.StdEncoding.EncodeToString(it.Value.([]byte)))
+		}
+	}
+	if m.version == "" || m.agentID == "" || !hasLevel || hasOp == hasDigest {
 		return refuse("malformed", "a required member is absent, or the operator is given twice")
 	}
-	if version != Version {
-		return refuse("unsupported-version", version)
+	if (m.mandate != "" && m.mandateDigest != nil) || (m.principal != "" && m.principalDigest != nil) {
+		return refuse("malformed", "a member is given both inline and by digest")
+	}
+	for _, dg := range [][]byte{m.mandateDigest, m.principalDigest} {
+		if dg != nil && len(dg) != sha256.Size {
+			return refuse("malformed", "a digest is not a SHA-256 digest")
+		}
+	}
+	if m.version != Version {
+		return refuse("unsupported-version", m.version)
 	}
 	if level < 1 || level > 4 {
 		return refuse("malformed", "trust-level out of range")
 	}
-	res.Claimed, res.Agent = int(level), agentID
+	m.level = level
+	c.claimed, c.agent = int(level), m.agentID
+	// What a receipt names (8.3): the three fields that make the request this agent signed.
+	rd := sha256.Sum256([]byte(r.Headers["agent-trust"] + "\n" + r.Headers["signature-input"] + "\n" + r.Headers["signature"]))
+	c.requestDigest = base64.StdEncoding.EncodeToString(rd[:])
 
 	s, err := v.parseSignature(r.Headers, "atl", r.Body)
 	if err != nil {
 		return err
 	}
 	covered := map[string]bool{}
-	for _, c := range s.components {
-		covered[c] = true
+	for _, comp := range s.components {
+		covered[comp] = true
 	}
-	for _, c := range []string{"@method", "@target-uri", "agent-trust"} {
-		if !covered[c] {
-			return refuse("not-covered", c)
+	for _, comp := range []string{"@method", "@target-uri", "agent-trust"} {
+		if !covered[comp] {
+			return refuse("not-covered", comp)
 		}
 	}
-	m := strings.ToUpper(r.Method)
-	stateless := v.cfg.StatelessL1 && level == 1 && (m == "GET" || m == "HEAD")
+	method := strings.ToUpper(r.Method)
+	stateless := v.cfg.StatelessL1 && level == 1 && (method == "GET" || method == "HEAD")
 	if !stateless && s.nonce == "" {
 		return refuse("malformed", "nonce required")
 	}
@@ -444,7 +483,7 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 		return err
 	}
 	// Step 3 — signature
-	if kd, _, _ := strings.Cut(s.keyID, "#"); kd != agentID {
+	if kd, _, _ := strings.Cut(s.keyID, "#"); kd != m.agentID {
 		return refuse("bad-signature", "keyid is not a verification method of the agent")
 	}
 	key, err := ResolveDID(s.keyID)
@@ -454,21 +493,35 @@ func (v *Verifier) checkATL(r Request, res *Result) error {
 	if err := v.checkSignature(r, s, key); err != nil {
 		return err
 	}
+	// The nonce is recorded only once the signature has verified, so that forged requests cannot burn nonces.
 	if !stateless {
 		if err := v.addNonce(s.keyID, s.nonce, s.expires, now); err != nil {
 			return err
 		}
 	}
+	c.jkt = Thumbprint(key)
+	return nil
+}
+
+func (v *Verifier) checkATL(r Request, res *Result) error {
+	now := v.cfg.Now()
+	c := &httpChecked{}
+	err := v.stepsOneToThree(r, now, c)
+	res.Claimed, res.Agent = c.claimed, c.agent
+	if err != nil {
+		return err
+	}
+	agentID, operator, hasOp := c.m.agentID, c.m.operator, c.m.operator != ""
 	// Step 4 — operator, inline or by digest of a bundle already held
 	if !hasOp {
 		v.mu.Lock()
-		operator = v.operators[hex.EncodeToString(opDigest)]
+		operator = v.operators[hex.EncodeToString(c.m.opDigest)]
 		v.mu.Unlock()
 		if operator == "" {
 			return refuseInline("operator-unknown", "send the operator attestation inline once", HeldOperator)
 		}
 	}
-	op, err := v.operatorOf(operator, agentID, Thumbprint(key), now)
+	op, err := v.operatorOf(operator, agentID, c.jkt, now)
 	if err != nil {
 		return err
 	}

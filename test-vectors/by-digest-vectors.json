@@ -775,44 +775,7 @@
               "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"dig-16\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
               "signature": "atl=:6TaTefE5jxoieBG0gDbMa3WlCs/AXan1I2MRHeESFNGRwmreofrE22PjacMfYSskD+dhz+wfzdhlYxnEn3ajCA==:"
             },
-            "body": {
-              "type": "Buffer",
-              "data": [
-                123,
-                34,
-                97,
-                109,
-                111,
-                117,
-                110,
-                116,
-                34,
-                58,
-                49,
-                56,
-                48,
-                48,
-                48,
-                44,
-                34,
-                99,
-                117,
-                114,
-                114,
-                101,
-                110,
-                99,
-                121,
-                34,
-                58,
-                34,
-                69,
-                85,
-                82,
-                34,
-                125
-              ]
-            }
+            "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
           },
           "action": {
             "intent": "book",
@@ -840,44 +803,7 @@
               "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"dig-17\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
               "signature": "atl=:Nop3pMz8YjbVZnkTWvsm7404hNKiBEclMRxkQHyYbosfnEcHVv6S2+/OxVibEM3jo66Q+13UBsb3gq0rIWySDw==:"
             },
-            "body": {
-              "type": "Buffer",
-              "data": [
-                123,
-                34,
-                97,
-                109,
-                111,
-                117,
-                110,
-                116,
-                34,
-                58,
-                49,
-                56,
-                48,
-                48,
-                48,
-                44,
-                34,
-                99,
-                117,
-                114,
-                114,
-                101,
-                110,
-                99,
-                121,
-                34,
-                58,
-                34,
-                69,
-                85,
-                82,
-                34,
-                125
-              ]
-            }
+            "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
           },
           "action": {
             "intent": "book",
@@ -902,44 +828,7 @@
               "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"dig-18\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
               "signature": "atl=:nu/IshBVn/VdFcYtrk0Gw2QwFLAVFjrXb1LwyLbsN0RYH8g3+3k/MaNv875QRa6R0k60mIgMihQbdmTLIu0qCA==:"
             },
-            "body": {
-              "type": "Buffer",
-              "data": [
-                123,
-                34,
-                97,
-                109,
-                111,
-                117,
-                110,
-                116,
-                34,
-                58,
-                49,
-                56,
-                48,
-                48,
-                48,
-                44,
-                34,
-                99,
-                117,
-                114,
-                114,
-                101,
-                110,
-                99,
-                121,
-                34,
-                58,
-                34,
-                69,
-                85,
-                82,
-                34,
-                125
-              ]
-            }
+            "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
           },
           "action": {
             "intent": "book",
