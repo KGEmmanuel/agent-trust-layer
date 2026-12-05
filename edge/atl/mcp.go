@@ -49,6 +49,17 @@ type Action struct {
 // refused: a limit this verifier does not implement would otherwise be silently ignored.
 var scopeTerms = map[string]bool{"intent": true, "maxAmount": true, "currency": true, "payees": true}
 
+// MandateRevocationPrefix starts the entry that revokes one mandate in a revocation list (proposed for Draft 0.5,
+// spec/proposals/0.5-mandate-revocation.md). The entry names the issuer of the mandate and its identifier: an identifier
+// is unique only for its issuer, so one principal cannot revoke another's mandate by reusing its identifier.
+const MandateRevocationPrefix = "urn:atl:mandate:"
+
+// MandateRevocationID is the revocation-list entry of the mandate with this issuer and identifier. Config.Revoked is
+// asked about it for every mandate of a chain, so that revoking a mandate revokes every mandate derived from it.
+func MandateRevocationID(issuer, jti string) string {
+	return MandateRevocationPrefix + issuer + ":" + jti
+}
+
 // MaxPayees is the most payees one scope entry may name.
 const MaxPayees = 16
 
@@ -568,6 +579,12 @@ func (t *ToolVerifier) afterSignature(m members, jkt string, now int64, action A
 	chain, err := t.mandateChain(mandateText, now, 0)
 	if err != nil {
 		return err
+	}
+	// A mandate its principal (or a holder up the chain) has revoked is refused, and so is every mandate derived from it.
+	for _, x := range chain {
+		if t.cfg.Revoked(MandateRevocationID(x.iss, x.jti)) {
+			return refuse("revoked", "mandate revoked")
+		}
 	}
 	md := chain[len(chain)-1]
 	if md.sub != m.agentID {

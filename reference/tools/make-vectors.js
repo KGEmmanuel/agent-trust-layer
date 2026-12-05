@@ -17,7 +17,7 @@ import { parseDictionary } from '../core/sf.js';
 import { contentDigest } from '../core/httpsig.js';
 import { canonicalize } from '../core/jcs.js';
 import { argumentsDigest, mcpSigningInput } from '../core/mcp.js';
-import { createVerifier, OUTCOMES } from '../verifier/index.js';
+import { createVerifier, OUTCOMES, mandateRevocationId } from '../verifier/index.js';
 
 /** Raw checks of one HTTP vector, independent of any decision: does the signature verify, does the digest match. */
 function rawChecks(request, origin, wbaKeys) {
@@ -380,6 +380,41 @@ export function buildByDigestVectors() {
 }
 
 /** JSON Canonicalization Scheme (RFC 8785) cases, as JSON text in and canonical text out. */
+/**
+ * Mandate revocation, proposed for Draft 0.5 (spec/proposals/0.5-mandate-revocation.md). Each vector is independent; the
+ * relying party's revocation list is in relyingParty.revoked.
+ */
+export function buildMandateRevocationVectors() {
+  const s = scenario();
+  const book = { intent: 'book', amount: 18000, currency: 'EUR' };
+  const body = JSON.stringify({ amount: 18000, currency: 'EUR' });
+  const vectors = [];
+  const add = (name, about, binding, what, expect) => vectors.push({ name, about, binding, ...(binding === 'mcp' ? { message: what } : { request: { method: what.method, url: what.url.replace(ORIGIN, ''), headers: what.headers, body: what.body == null ? null : Buffer.from(what.body).toString('utf8') } }), action: book, expect: { decision: expect.decision, level: expect.level ?? (expect.decision === 'refuse' ? 0 : 2), reason: expect.reason ?? null, identified: true } });
+  const http = (name, mandate, agent = s.agent) => agent.signRequest({ method: 'POST', url: ORIGIN + '/reservations', body }, { level: 2, intent: { verb: 'book' }, mandate, principal: s.proof(), now: NOW, nonce: 'rev-' + name });
+  const accept = { decision: 'accept' }, revoked = { decision: 'refuse', reason: 'revoked' };
+  const m = (jti, over = {}) => s.mandate({ jti, ...over });
+  const d = (parent, jti) => s.derived(parent, { jti });
+  const revokedList = [
+    mandateRevocationId(s.id.principal.did, 'rev-revoked'),
+    mandateRevocationId(s.id.principal.did, 'rev-parent'),
+    mandateRevocationId(s.id.agent.did, 'rev-child-revoked'),
+    mandateRevocationId(s.id.rogueIssuer.did, 'rev-collide'),
+    'rev-bare',
+  ];
+  add('mandate-revoked', 'A mandate its principal revoked', 'http', http('a', m('rev-revoked')), revoked);
+  add('mandate-not-revoked', 'Another mandate of the same principal and agent, not revoked', 'http', http('b', m('rev-other')), accept);
+  add('parent-revoked', 'A derived mandate whose parent was revoked', 'http', http('c', d(m('rev-parent', { depth: 1 }), 'rev-child'), s.subAgent), revoked);
+  add('child-revoked', 'A derived mandate revoked by its own issuer, the agent that derived it', 'http', http('d', d(m('rev-parent-ok', { depth: 1 }), 'rev-child-revoked'), s.subAgent), revoked);
+  add('other-issuer-same-identifier', 'An entry with the same identifier but another issuer does not revoke this mandate', 'http', http('e', m('rev-collide')), accept);
+  add('bare-identifier', 'A bare identifier is not a mandate revocation entry', 'http', http('f', m('rev-bare')), accept);
+  add('mcp-mandate-revoked', 'The same rule over MCP', 'mcp', s.agent.signToolCall({ server: ORIGIN, name: 'book_hotel_room', arguments: { amount: 18000, currency: 'EUR' }, id: 'rev-mcp' }, { level: 2, intent: 'book', mandate: m('rev-revoked'), principal: s.proof(), now: NOW, nonce: 'rev-mcp' }), revoked);
+  const { webBotAuthKeys, ...relyingParty } = buildVectors().relyingParty;
+  return {
+    note: 'Mandate revocation vectors, PROPOSED for ATL-0001 Draft 0.5 (spec/proposals/0.5-mandate-revocation.md): not part of Draft 0.4. Each vector is independent. relyingParty.revoked is the revocation list the relying party holds. All keys are public test keys.',
+    now: NOW, relyingParty: { ...relyingParty, revoked: revokedList }, vectors,
+  };
+}
+
 export function buildJcsVectors() {
   const inputs = [
     '{"b":2,"a":1}', '{"a":{"d":[3,{"z":1,"y":2}],"c":null}}', '[]', '{}', 'true', 'null', '"x"',
@@ -399,6 +434,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(dir('jcs-vectors.json'), JSON.stringify(buildJcsVectors(), null, 2) + '\n');
   writeFileSync(dir('release-vectors.json'), JSON.stringify(buildReleaseVectors(), null, 2) + '\n');
   writeFileSync(dir('by-digest-vectors.json'), JSON.stringify(buildByDigestVectors(), null, 2) + '\n');
+  writeFileSync(dir('mandate-revocation-vectors.json'), JSON.stringify(buildMandateRevocationVectors(), null, 2) + '\n');
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   const sizes = data.vectors.map((v) => (v.request.headers['agent-trust'] ?? '').length).filter(Boolean);
   console.log(`${data.vectors.length} vectors written to ${out}; Agent-Trust field: ${Math.min(...sizes)} to ${Math.max(...sizes.filter((n) => n < 8000))} octets`);

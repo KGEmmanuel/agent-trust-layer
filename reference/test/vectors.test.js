@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createPublicKey } from 'node:crypto';
 import { createVerifier, OUTCOMES, releasesOn } from '../verifier/index.js';
-import { buildVectors, annotate, buildMcpVectors, buildJcsVectors, buildReleaseVectors, buildByDigestVectors } from '../tools/make-vectors.js';
+import { buildVectors, annotate, buildMcpVectors, buildJcsVectors, buildReleaseVectors, buildByDigestVectors, buildMandateRevocationVectors } from '../tools/make-vectors.js';
 import { canonicalize } from '../core/jcs.js';
 
 const load = (n) => JSON.parse(readFileSync(new URL('../../test-vectors/' + n, import.meta.url), 'utf8'));
@@ -117,3 +117,24 @@ for (const q of digestFile.sequences) {
     }
   });
 }
+
+const revFile = load('mandate-revocation-vectors.json');
+test('mandate revocation vectors (proposed for Draft 0.5): the file is the generated one, and the verifier gives each expected decision', async () => {
+  assert.deepEqual(revFile, JSON.parse(JSON.stringify(buildMandateRevocationVectors())));
+  const revoked = new Set(revFile.relyingParty.revoked);
+  const outcomes = new Set();
+  for (const v of revFile.vectors) {
+    // A fresh verifier for each vector, holding the relying party's list.
+    const verifier = createVerifier({ ...revFile.relyingParty, now: () => revFile.now, classify: () => v.action, isRevoked: async (id) => revoked.has(id) });
+    const r = v.binding === 'mcp' ? await verifier.verifyToolCall(v.message) : await verifier.verify(v.request);
+    assert.deepEqual([r.decision, r.level, r.reason, r.identified], [v.expect.decision, v.expect.level, v.expect.reason, v.expect.identified], v.name);
+    outcomes.add(r.decision + '/' + r.reason);
+  }
+  assert.deepEqual([...outcomes].sort(), ['accept/null', 'refuse/revoked'], 'control: both outcomes are exercised');
+  // Without the list, every vector is accepted: the refusals above come from the list and nothing else.
+  for (const v of revFile.vectors) {
+    const verifier = createVerifier({ ...revFile.relyingParty, now: () => revFile.now, classify: () => v.action });
+    const r = v.binding === 'mcp' ? await verifier.verifyToolCall(v.message) : await verifier.verify(v.request);
+    assert.equal(r.decision, 'accept', v.name + ' without a list');
+  }
+});

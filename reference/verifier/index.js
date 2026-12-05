@@ -45,6 +45,15 @@ const isStr = (s) => typeof s === 'string' && s.length > 0;
 const USE_RANK = { single: 0, budget: 1, repeat: 2 };
 /** The terms a scope entry may carry (5.3). Draft 0.4 adds `payees`. A mandate with any other term is refused. */
 export const SCOPE_TERMS = ['intent', 'maxAmount', 'currency', 'payees'];
+
+/**
+ * The entry that revokes one mandate in a revocation list (proposed for Draft 0.5, spec/proposals/0.5-mandate-revocation.md):
+ * the issuer of the mandate and its identifier. A mandate identifier is unique only for its issuer, so the issuer is part
+ * of the entry: one principal cannot revoke another's mandate by reusing its identifier. Revoking a mandate revokes every
+ * mandate derived from it.
+ */
+export const MANDATE_REVOCATION_PREFIX = 'urn:atl:mandate:';
+export const mandateRevocationId = (issuer, jti) => `${MANDATE_REVOCATION_PREFIX}${issuer}:${jti}`;
 export const MAX_PAYEES = 16;
 /** `payees`, when present: 1 to MAX_PAYEES distinct non-empty strings of at most 256 characters, compared exactly (5.3). */
 const payeesOk = (p) => p === undefined || (Array.isArray(p) && p.length > 0 && p.length <= MAX_PAYEES && p.every((x) => isStr(x) && x.length <= 256) && new Set(p).size === p.length);
@@ -153,7 +162,8 @@ const SPENT = Symbol('atl.spent');
  *   classify          (request) => { intent, amount?, currency?, payee? }: how the relying party ITSELF qualifies the action (5.4 b).
  *                     `payee` is the beneficiary in the exact form the relying party publishes, compared with a mandate's `payees`.
  *                     For a tool call it receives { kind: 'mcp', name, arguments, message }.
- *   isRevoked         async (did) => boolean, answered from the relying party's own cached status list (5.2)
+ *   isRevoked         async (id) => boolean, answered from the relying party's own cached status list (5.2). It is asked
+ *                     about the agent, the operator, and each mandate of the chain as mandateRevocationId(issuer, jti)
  *   identity          this relying party's key, to sign receipts (8.3); without it no receipt is issued
  *   receiptOnRefuse   sign a receipt for refusals too (default false: signing for whoever asks is a way to exhaust a server)
  *   statelessL1       do not track nonces for safe L1 requests whose validity is at most 60 s (6.4)
@@ -292,6 +302,8 @@ export function createVerifier(options) {
     const unknown = [...(mandateText == null ? ['mandate'] : []), ...(principalText == null ? ['principal'] : [])];
     if (unknown.length) refuse(`${unknown[0]}-unknown`, `send inline once: ${unknown.join(', ')}`, unknown);
     const chain = mandateChain(mandateText, now), mandate = chain.at(-1);
+    // A mandate its principal (or a holder up the chain) has revoked is refused, and so is every mandate derived from it.
+    for (const x of chain) if (await isRevoked(mandateRevocationId(x.iss, x.jti))) refuse('revoked', 'mandate revoked');
     if (mandate.sub !== m.agentId) refuse('mandate-invalid', 'mandate names another agent');
     if (mandate.cnf.jkt !== jkt) refuse('mandate-invalid', 'mandate is bound to another key');
     if (mandate.aud !== origin) refuse('wrong-audience');

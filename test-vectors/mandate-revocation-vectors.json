@@ -1,0 +1,253 @@
+{
+  "note": "Mandate revocation vectors, PROPOSED for ATL-0001 Draft 0.5 (spec/proposals/0.5-mandate-revocation.md): not part of Draft 0.4. Each vector is independent. relyingParty.revoked is the revocation list the relying party holds. All keys are public test keys.",
+  "now": 1796115600,
+  "relyingParty": {
+    "origin": "https://hotel.example",
+    "trustAnchors": [
+      "did:key:z6MkqsRAPcTSed9qYCUv2TFSpHL3mr1GegKzRB84vSudnjSp"
+    ],
+    "principalIssuers": [
+      "did:key:z6Mkg6ZDg8AsSSLkiAJAQpv9h7n7Qh1G1K7AubqxH7YEoaFf"
+    ],
+    "policy": {
+      "read": {
+        "minLevel": 0
+      },
+      "search": {
+        "minLevel": 1
+      },
+      "book": {
+        "minLevel": 2
+      },
+      "submit": {
+        "minLevel": 2,
+        "limits": {
+          "perHour": 10
+        }
+      },
+      "contact": {
+        "minLevel": 2,
+        "confirm": true
+      },
+      "pay": {
+        "minLevel": 3,
+        "confirm": true
+      }
+    },
+    "revoked": [
+      "urn:atl:mandate:did:key:z6Mks6Bjx4VGpT3bvS1QmZqejt6XbYKSNGVsx9MmadqckcvT:rev-revoked",
+      "urn:atl:mandate:did:key:z6Mks6Bjx4VGpT3bvS1QmZqejt6XbYKSNGVsx9MmadqckcvT:rev-parent",
+      "urn:atl:mandate:did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh:rev-child-revoked",
+      "urn:atl:mandate:did:key:z6Mkr9vQnUy2e1QoM8iqfxznqRWPCmekAjY2cWdGrs4huMJB:rev-collide",
+      "rev-bare"
+    ]
+  },
+  "vectors": [
+    {
+      "name": "mandate-revoked",
+      "about": "A mandate its principal revoked",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtcmV2b2tlZCIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.dUYJ1icFsgMTwxesOM_SccDCRUqIOn4CbcQ2pCfSQxULwljv4C6mSAto0Eh8s9R_Bgtie7HtOA_x6_-_SOqqAA\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-a\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:WiZEfVSkY92XU3U74YH6QMPnbpDAUe7p/+GvICszaQNQV6ivuUsjDbsAg6+/lPFiDGUnTvYnoYnr+EObP2+mDA==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "revoked",
+        "identified": true
+      }
+    },
+    {
+      "name": "mandate-not-revoked",
+      "about": "Another mandate of the same principal and agent, not revoked",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtb3RoZXIiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn0seyJpbnRlbnQiOiJzdWJtaXQifSx7ImludGVudCI6ImNvbnRhY3QifSx7ImludGVudCI6InBheSIsIm1heEFtb3VudCI6MzAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwiaXNzIjoiZGlkOmtleTp6Nk1rczZCang0VkdwVDNidlMxUW1acWVqdDZYYllLU05HVnN4OU1tYWRxY2tjdlQifQ.9M20dxjBfj_Vkogn8NSBQXTj-wYgJo4gcWkdJK5XmAclFK7Z-fg_yeC2uDtHJ_2EoGYiqWmc-7g6g5wzesY9CA\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-b\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:ik229B567ps62QHWzERb9eCM1vC+ZNRhDf47EQQ37DHX2Cp7/LK+jy4b93Ig7/+cd2pTTXHbdCHpIP+pbI4fDw==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "identified": true
+      }
+    },
+    {
+      "name": "parent-revoked",
+      "about": "A derived mandate whose parent was revoked",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtY2hpbGQiLCJzY29wZSI6W3siaW50ZW50IjoiYm9vayIsIm1heEFtb3VudCI6MjAwMDAsImN1cnJlbmN5IjoiRVVSIn1dLCJ1c2UiOiJyZXBlYXQiLCJkZXB0aCI6MCwicGFyZW50IjoiZXlKaGJHY2lPaUpGWkVSVFFTSXNJblI1Y0NJNkltRjBiQzF0WVc1a1lYUmxLMnAzZENJc0ltdHBaQ0k2SW1ScFpEcHJaWGs2ZWpaTmEzTTJRbXA0TkZaSGNGUXpZblpUTVZGdFduRmxhblEyV0dKWlMxTk9SMVp6ZURsTmJXRmtjV05yWTNaVUkzbzJUV3R6TmtKcWVEUldSM0JVTTJKMlV6RlJiVnB4WldwME5saGlXVXRUVGtkV2MzZzVUVzFoWkhGamEyTjJWQ0o5LmV5SnpkV0lpT2lKa2FXUTZhMlY1T25vMlRXdDNWblJXZERobWRHVTBTREZoT0RaYVJFaEhla05UV25GQ1oxTlZkMkpTUW5JM2JVdEJjMFZuTkd0WmFDSXNJbU51WmlJNmV5SnFhM1FpT2lKTU9XRlZUbGx4YkhCUlRtSnBaemRDVGtOUWNVbzNOamQ1ZEZwVlZGVk5ZWEZwTnpOM2JEVXdZMWc0SW4wc0ltRjFaQ0k2SW1oMGRIQnpPaTh2YUc5MFpXd3VaWGhoYlhCc1pTSXNJbTVpWmlJNk1UYzVOakV4TWpBd01Dd2laWGh3SWpveE56azJNakF5TURBd0xDSnFkR2tpT2lKeVpYWXRjR0Z5Wlc1MElpd2ljMk52Y0dVaU9sdDdJbWx1ZEdWdWRDSTZJbUp2YjJzaUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOUxIc2lhVzUwWlc1MElqb2ljM1ZpYldsMEluMHNleUpwYm5SbGJuUWlPaUpqYjI1MFlXTjBJbjBzZXlKcGJuUmxiblFpT2lKd1lYa2lMQ0p0WVhoQmJXOTFiblFpT2pNd01EQXdMQ0pqZFhKeVpXNWplU0k2SWtWVlVpSjlYU3dpZFhObElqb2ljbVZ3WldGMElpd2laR1Z3ZEdnaU9qRXNJbWx6Y3lJNkltUnBaRHByWlhrNmVqWk5hM00yUW1wNE5GWkhjRlF6WW5aVE1WRnRXbkZsYW5RMldHSlpTMU5PUjFaemVEbE5iV0ZrY1dOclkzWlVJbjAuRVY2bG5BeWRsaWUtZTdDUUo4bTE4blNzV0FkZUdhUUk1UW1YTW1HcEZWaTVvR2JfWnkxRVNhRnA4eVBkYTh4V09reXRRV3duXzNzTUNLZ25NOG9hQXciLCJpc3MiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.B9cV-ZLGJjNRJzGkd3b5pDAAJkMHbn6anz1Ta0847C1RHORBdufejNY3M0UeFP8IFxfvSURUnLgM0tcFxcZFBw\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-c\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:hNMffND7zPWc6Wv8/21Ecfr8Hlrw//Z4nO2cED3kV7SNHcpKpNCHue0hi6glVtR5mHMV7g6RDoUtJSWcJD7NBw==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "revoked",
+        "identified": true
+      }
+    },
+    {
+      "name": "child-revoked",
+      "about": "A derived mandate revoked by its own issuer, the agent that derived it",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.QXlQbfJyjNftZdoYmfEera3RajLSc81wIQt00ZCW2ek3F-AIvgfdjpw5MYpwfTjrhqaIJCffThR-azlRoDJtCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3dWdFZ0OGZ0ZTRIMWE4NlpESEd6Q1NacUJnU1V3YlJCcjdtS0FzRWc0a1loI3o2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzTVVDZ3I2SHRmWXBOQkM3NGZKRFU5Vmt4Q042WTF2ektGZHVib1FnVlhKayIsImNuZiI6eyJqa3QiOiI1ZkNobnZVaHpsNGlxUW9xN0dfV3lwZmdvbVh2TXd4WHR3MUx2UlhmLVdNIn0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtY2hpbGQtcmV2b2tlZCIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjoyMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJwYXJlbnQiOiJleUpoYkdjaU9pSkZaRVJUUVNJc0luUjVjQ0k2SW1GMGJDMXRZVzVrWVhSbEsycDNkQ0lzSW10cFpDSTZJbVJwWkRwclpYazZlalpOYTNNMlFtcDRORlpIY0ZRelluWlRNVkZ0V25GbGFuUTJXR0paUzFOT1IxWnplRGxOYldGa2NXTnJZM1pVSTNvMlRXdHpOa0pxZURSV1IzQlVNMkoyVXpGUmJWcHhaV3AwTmxoaVdVdFRUa2RXYzNnNVRXMWhaSEZqYTJOMlZDSjkuZXlKemRXSWlPaUprYVdRNmEyVjVPbm8yVFd0M1ZuUldkRGhtZEdVMFNERmhPRFphUkVoSGVrTlRXbkZDWjFOVmQySlNRbkkzYlV0QmMwVm5OR3RaYUNJc0ltTnVaaUk2ZXlKcWEzUWlPaUpNT1dGVlRsbHhiSEJSVG1KcFp6ZENUa05RY1VvM05qZDVkRnBWVkZWTllYRnBOek4zYkRVd1kxZzRJbjBzSW1GMVpDSTZJbWgwZEhCek9pOHZhRzkwWld3dVpYaGhiWEJzWlNJc0ltNWlaaUk2TVRjNU5qRXhNakF3TUN3aVpYaHdJam94TnprMk1qQXlNREF3TENKcWRHa2lPaUp5WlhZdGNHRnlaVzUwTFc5cklpd2ljMk52Y0dVaU9sdDdJbWx1ZEdWdWRDSTZJbUp2YjJzaUxDSnRZWGhCYlc5MWJuUWlPak13TURBd0xDSmpkWEp5Wlc1amVTSTZJa1ZWVWlKOUxIc2lhVzUwWlc1MElqb2ljM1ZpYldsMEluMHNleUpwYm5SbGJuUWlPaUpqYjI1MFlXTjBJbjBzZXlKcGJuUmxiblFpT2lKd1lYa2lMQ0p0WVhoQmJXOTFiblFpT2pNd01EQXdMQ0pqZFhKeVpXNWplU0k2SWtWVlVpSjlYU3dpZFhObElqb2ljbVZ3WldGMElpd2laR1Z3ZEdnaU9qRXNJbWx6Y3lJNkltUnBaRHByWlhrNmVqWk5hM00yUW1wNE5GWkhjRlF6WW5aVE1WRnRXbkZsYW5RMldHSlpTMU5PUjFaemVEbE5iV0ZrY1dOclkzWlVJbjAuWnJYZy1wRmdNN2FfbVFZUVNjRFlMOGx2Q3FfUG9TeFZMMW5BemJWeDczY011RHg3RXNXQlk2MXZpakN3M0hyeU05N0xsaDUxdjdhaWw5YWJ3SWdKQUEiLCJpc3MiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCJ9.-VEPqF1NBIHcNlGPzsFIfbITVIyZCQEG_Q19UeS_GcSKBz7f1HUDFldfoienmloNrG3QmVNSwFBfze2JnzYgAA\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-d\";keyid=\"did:key:z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk#z6MksMUCgr6HtfYpNBC74fJDU9VkxCN6Y1vzKFduboQgVXJk\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:SxfJjr2Z+3PPSC6V+SJRJk/8FKMc/IY2cTMVm9K4ubKWkDuD/mRM5qz0oO7tLy6LipaQxyfsjSaJO9oHhLOiAQ==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "revoked",
+        "identified": true
+      }
+    },
+    {
+      "name": "other-issuer-same-identifier",
+      "about": "An entry with the same identifier but another issuer does not revoke this mandate",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtY29sbGlkZSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.MGEGwFqV9i-_fHgl2gh0Wl-aAT9uEYQ8YcJNDIS_ZBwfyur53wt5ysSsEJpIBMSXqj5-Eha_IBugP5tfkJTnDg\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-e\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:wOWRBUMtn7+u2qDlmh0yau63uaI2621szSOU7Vu6JuPdgQi28fWfTJImJj7Y/17Mgl0XdNEWfe99OZYWx2SpCA==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "identified": true
+      }
+    },
+    {
+      "name": "bare-identifier",
+      "about": "A bare identifier is not a mandate revocation entry",
+      "binding": "http",
+      "request": {
+        "method": "POST",
+        "url": "/reservations",
+        "headers": {
+          "agent-trust": "atl-version=\"0.3\", agent-id=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\", operator=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw\", principal=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw\", mandate=\"eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtYmFyZSIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.Dhds8lqVu0RqGGwfEVy0s8IoDsXlRjHQzT9wPimZPBtkQHEZW1irER_X4X8K1Gu0YAoT8Fkreu0m6ooQUDRyBg\", intent=book, trust-level=2",
+          "content-digest": "sha-256=:441P2bBAf0mIoTxn5y9TiSnyn14/e4biixiTzwyMN0I=:",
+          "signature-input": "atl=(\"@method\" \"@target-uri\" \"content-digest\" \"agent-trust\");created=1796115600;expires=1796115660;nonce=\"rev-f\";keyid=\"did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh#z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh\";alg=\"ed25519\";tag=\"atl\"",
+          "signature": "atl=:BfCig2ujmHg83RyH5kgtK9//khvDZzmGgV5N5EnKHOMfFC1I6lnvLs+2RZ8Sh/jQ56sOm6WhFphNkuMu7RZBDA==:"
+        },
+        "body": "{\"amount\":18000,\"currency\":\"EUR\"}"
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "accept",
+        "level": 2,
+        "reason": null,
+        "identified": true
+      }
+    },
+    {
+      "name": "mcp-mandate-revoked",
+      "about": "The same rule over MCP",
+      "binding": "mcp",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": "rev-mcp",
+        "method": "tools/call",
+        "params": {
+          "name": "book_hotel_room",
+          "arguments": {
+            "amount": 18000,
+            "currency": "EUR"
+          },
+          "_meta": {
+            "agentTrust": {
+              "atlVersion": "0.3",
+              "agentId": "did:key:z6MkwVtVt8fte4H1a86ZDHGzCSZqBgSUwbRBr7mKAsEg4kYh",
+              "operator": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1vcGVyYXRvci1hdHRlc3RhdGlvbitqd3QiLCJraWQiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSN6Nk1rdUZlaUR1aWo5REFhdlFmY25nc1FYd28xZXF4U1pQcUp1akpmRmtBNHVmaE0ifQ.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImFnZW50VHlwZSI6ImFzc2lzdGFudCIsIm1vZGVsRmFtaWx5IjoiZXhhbXBsZSIsInZlcnNpb24iOiIxIiwiaWF0IjoxNzk2MDI5MjAwLCJleHAiOjE3OTg3MDc2MDAsImlzcyI6ImRpZDprZXk6ejZNa3VGZWlEdWlqOURBYXZRZmNuZ3NRWHdvMWVxeFNaUHFKdWpKZkZrQTR1ZmhNIn0.AI4b5QOIHB5Q4k5w7mmI-_11UxZQXBmnSzocjc-wOgROF82BlYN-2GB4Zz6AeDz-E2Wuz8QKpqrzxZskzJ7yCw~eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1hbmNob3ItYXR0ZXN0YXRpb24rand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rcXNSQVBjVFNlZDlxWUNVdjJURlNwSEwzbXIxR2VnS3pSQjg0dlN1ZG5qU3AjejZNa3FzUkFQY1RTZWQ5cVlDVXYyVEZTcEhMM21yMUdlZ0t6UkI4NHZTdWRualNwIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWt1RmVpRHVpajlEQWF2UWZjbmdzUVh3bzFlcXhTWlBxSnVqSmZGa0E0dWZoTSIsImlhdCI6MTc5NjAyOTIwMCwiZXhwIjoxNzk4NzA3NjAwLCJpc3MiOiJkaWQ6a2V5Ono2TWtxc1JBUGNUU2VkOXFZQ1V2MlRGU3BITDNtcjFHZWdLelJCODR2U3VkbmpTcCJ9.DJKVNLnJSOcPwRSysQ8LvCq1R8PYiBZ34j4V0zT-cuaQLz3iykv4aHxmAq81SKJte9DNcHvDkZiklfBJXtEXDw",
+              "principal": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1wcmluY2lwYWwtcHJvb2Yrand0Iiwia2lkIjoiZGlkOmtleTp6Nk1rZzZaRGc4QXNTU0xraUFKQVFwdjloN243UWgxRzFLN0F1YnF4SDdZRW9hRmYjejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.eyJzdWIiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCIsImF0dHIiOiJ2ZXJpZmllZC1wcmluY2lwYWwiLCJhdWQiOiJodHRwczovL2hvdGVsLmV4YW1wbGUiLCJleHAiOjE3OTYyMDIwMDAsImlzcyI6ImRpZDprZXk6ejZNa2c2WkRnOEFzU1NMa2lBSkFRcHY5aDduN1FoMUcxSzdBdWJxeEg3WUVvYUZmIn0.7nkJRs6MtWmZTS95PLwOVtqDmrT_me7EW1-c3dIb_jq17GwAuybeXK0XM5P6P73A8EzaEbkhgn6YMTQbFj9dCw",
+              "mandate": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0bC1tYW5kYXRlK2p3dCIsImtpZCI6ImRpZDprZXk6ejZNa3M2Qmp4NFZHcFQzYnZTMVFtWnFlanQ2WGJZS1NOR1ZzeDlNbWFkcWNrY3ZUI3o2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.eyJzdWIiOiJkaWQ6a2V5Ono2TWt3VnRWdDhmdGU0SDFhODZaREhHekNTWnFCZ1NVd2JSQnI3bUtBc0VnNGtZaCIsImNuZiI6eyJqa3QiOiJMOWFVTllxbHBRTmJpZzdCTkNQcUo3Njd5dFpVVFVNYXFpNzN3bDUwY1g4In0sImF1ZCI6Imh0dHBzOi8vaG90ZWwuZXhhbXBsZSIsIm5iZiI6MTc5NjExMjAwMCwiZXhwIjoxNzk2MjAyMDAwLCJqdGkiOiJyZXYtcmV2b2tlZCIsInNjb3BlIjpbeyJpbnRlbnQiOiJib29rIiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifSx7ImludGVudCI6InN1Ym1pdCJ9LHsiaW50ZW50IjoiY29udGFjdCJ9LHsiaW50ZW50IjoicGF5IiwibWF4QW1vdW50IjozMDAwMCwiY3VycmVuY3kiOiJFVVIifV0sInVzZSI6InJlcGVhdCIsImRlcHRoIjowLCJpc3MiOiJkaWQ6a2V5Ono2TWtzNkJqeDRWR3BUM2J2UzFRbVpxZWp0NlhiWUtTTkdWc3g5TW1hZHFja2N2VCJ9.dUYJ1icFsgMTwxesOM_SccDCRUqIOn4CbcQ2pCfSQxULwljv4C6mSAto0Eh8s9R_Bgtie7HtOA_x6_-_SOqqAA",
+              "intent": "book",
+              "trustLevel": 2,
+              "created": 1796115600,
+              "expires": 1796115660,
+              "nonce": "rev-mcp",
+              "argumentsDigest": "441P2bBAf0mIoTxn5y9TiSnyn14_e4biixiTzwyMN0I",
+              "signature": "AMO2skQeI-Fbe13GmN7KUQ4OZvSMKQ7p1PE4WUMwZBr8dIfhSrSEm8b-8-X7xjvnBwNQXJ19CwY6LzqCByysDA"
+            }
+          }
+        }
+      },
+      "action": {
+        "intent": "book",
+        "amount": 18000,
+        "currency": "EUR"
+      },
+      "expect": {
+        "decision": "refuse",
+        "level": 0,
+        "reason": "revoked",
+        "identified": true
+      }
+    }
+  ]
+}
